@@ -181,8 +181,8 @@ function Detail({ id }) {
 }
 
 function MakerReply({ r, mine, onSent }) {
-  const { notify } = useApp();
-  const lang = getLang();
+  const { notify, user } = useApp();
+  const lang = user?.locale || getLang();
   const [f, setF] = useState({ unitPrice: '', moq: '', leadTimeDays: '', sampleCost: '', sampleDays: '', incoterm: 'FOB', note: '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);

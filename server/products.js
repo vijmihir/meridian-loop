@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { need } from './auth.js';
 import * as store from './store.js';
-import { seedProducts } from '../data/products.js';
 import { certState } from '../data/enrich.js';
 
 const productUpdate = z.object({
@@ -13,7 +12,7 @@ const productUpdate = z.object({
 function view(seed) {
   const {evidenceRefs,...p}=seed;
   const brand=store.getBrand(p.brandId);
-  return {...p,...store.productPatch(p.slug),brandName:brand.name,brandCountry:brand.country,
+  return {...p,brandName:brand.name,brandCountry:brand.country,
     evidence:evidenceRefs.map(ref=>{
       const maker=store.getManufacturer(ref.makerId);
       const site=maker?.sites?.find(s=>s.id===ref.siteId);
@@ -23,9 +22,9 @@ function view(seed) {
     })};
 }
 export function mountProducts(app) {
-  app.get('/api/products', (_req,res)=>res.json(seedProducts.map(view)));
+  app.get('/api/products', (_req,res)=>res.json(store.products().map(view)));
   app.param('productSlug',(req,res,next,value)=>{
-    const seed=seedProducts.find(p=>p.slug===value);
+    const seed=store.getProduct(value);
     if (!seed) return res.status(404).json({error:'Product not found.'});
     req.product=view(seed); next();
   });

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 process.env.MERIDIAN_STATE = path.join(os.tmpdir(), `meridian-eval-${process.pid}.json`);
+delete process.env.DATABASE_URL;
 const store = await import('./store.js');
 await store.ready();
 const engine = await import('./engine.js');

@@ -11,10 +11,11 @@
     "demo": "npm run build && npm start",
     "test": "node server/selftest.js && node tests/concurrency.mjs",
     "eval": "node server/eval.js",
-    "seed": "node --env-file-if-exists=.env scripts/seed.js",
+    "seed": "npm run db:migrate",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.5.0",

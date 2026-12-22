@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 process.env.MERIDIAN_STATE = path.join(os.tmpdir(), `meridian-selftest-${process.pid}.json`);
+delete process.env.DATABASE_URL;
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.ANTHROPIC_AUTH_TOKEN;
 const engine = await import('./engine.js');
@@ -190,13 +191,15 @@ await t('saved searches raise an alert when a new manufacturer fits', async () =
   assert.ok(after.length > before && after.some((n) => n.kind === 'alert' && /Hue Ramie House/.test(n.body)));
 });
 await t('WhatsApp works in the manufacturer’s language and can quote', async () => {
-  const hi = await post('/whatsapp/inbound', { from: 'jaipur-zari-studio', text: 'मदद' });
+  assert.equal((await post('/whatsapp/inbound', { from: 'jaipur-zari-studio', text: 'REQUESTS' })).status, 401);
+  const simulate = body => teamApi('POST', '/whatsapp/inbound', body);
+  const hi = await simulate({ from: 'jaipur-zari-studio', text: 'मदद' });
   assert.equal(hi.body.lang, 'hi'); assert.match(hi.body.reply, /कोटेशन/);
-  const vi = await post('/whatsapp/inbound', { from: 'hanoi-small-batch', text: 'MOQ 25' });
+  const vi = await simulate({ from: 'hanoi-small-batch', text: 'MOQ 25' });
   assert.equal(vi.body.lang, 'vi'); assert.match(vi.body.reply, /hồ sơ/);
-  const q = await post('/whatsapp/inbound', { from: 'red-river-knitting', text: 'QUOTE 1004 7.20 1500 30' });
+  const q = await simulate({ from: 'red-river-knitting', text: 'QUOTE 1004 7.20 1500 30' });
   assert.match(q.body.reply, /Little Sprout/);
-  const join = await post('/whatsapp/inbound', { from: '', text: 'JOIN Can Tho Linen | Can Tho, Vietnam | linen shirts | linen | 150' });
+  const join = await simulate({ from: '', text: 'JOIN Can Tho Linen | Can Tho, Vietnam | linen shirts | linen | 150' });
   assert.ok(join.body.joined);
 });
 await t('metrics report the pilot and the live funnel', async () => {

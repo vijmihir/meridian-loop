@@ -1,13 +1,12 @@
 // Existing JSON documents can be opened directly. Every write holds the lock from read through commit.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import os from 'node:os';
 import crypto from 'node:crypto';
 import lockfile from 'proper-lockfile';
-import pg from 'pg';
+import { postgresBackend } from './database/postgres.js';
 
 function fileBackend() {
-  const file = process.env.MERIDIAN_STATE || (process.env.VERCEL ? path.join(os.tmpdir(), 'meridian-state.json') : path.resolve('data/state.json'));
+  const file = process.env.MERIDIAN_STATE;
   async function read() {
     let raw;
     try { raw = await fs.readFile(file, 'utf8'); }
@@ -32,46 +31,10 @@ function fileBackend() {
   };
 }
 
-function postgresBackend(url) {
-  const host = new URL(url).hostname;
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
-  const pool = new pg.Pool({ connectionString: url, max: 4, connectionTimeoutMillis: 10000, ssl: local ? false : { rejectUnauthorized: true } });
-  let schema;
-  function initialize() {
-    schema ??= (async () => {
-      const client = await pool.connect();
-      try {
-        await client.query('BEGIN');
-        await client.query('SELECT pg_advisory_xact_lock(92617001)');
-        await client.query('CREATE TABLE IF NOT EXISTS meridian_state (id int primary key, version bigint not null, data jsonb not null, updated_at timestamptz not null default now())');
-        await client.query('COMMIT');
-      } catch (err) { await client.query('ROLLBACK'); throw err; }
-      finally { client.release(); }
-    })().catch(err => { schema = undefined; throw err; });
-    return schema;
-  }
-  return {
-    kind: 'postgres',
-    async read() {
-      await initialize();
-      return (await pool.query('SELECT data FROM meridian_state WHERE id=1')).rows[0]?.data ?? null;
-    },
-    async update(change) {
-      await initialize();
-      const client = await pool.connect();
-      try {
-        await client.query('BEGIN');
-        // Also serializes first use, when there is no row to lock yet.
-        await client.query('SELECT pg_advisory_xact_lock(92617002)');
-        const { rows } = await client.query('SELECT data FROM meridian_state WHERE id=1 FOR UPDATE');
-        const next = await change(rows[0]?.data ?? null);
-        if (next !== undefined) await client.query(
-          'INSERT INTO meridian_state(id,version,data) VALUES(1,1,$1) ON CONFLICT(id) DO UPDATE SET data=excluded.data, version=meridian_state.version+1, updated_at=now()',
-          [JSON.stringify(next)]);
-        await client.query('COMMIT');
-      } catch (err) { await client.query('ROLLBACK'); throw err; }
-      finally { client.release(); }
-    },
-  };
-}
-export const backend = process.env.DATABASE_URL ? postgresBackend(process.env.DATABASE_URL) : fileBackend();
+// File storage is available only when explicitly selecting an isolated fixture.
+const url = process.env.DATABASE_URL;
+export const backend = url ? postgresBackend(url) : process.env.MERIDIAN_STATE ? fileBackend() : {
+  kind: 'unconfigured',
+  read() { throw new Error('DATABASE_URL is required for the shared application.'); },
+  update() { throw new Error('DATABASE_URL is required for the shared application.'); },
+};

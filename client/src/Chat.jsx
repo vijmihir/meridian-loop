@@ -44,13 +44,37 @@ async function* events(res) {
 }
 
 export default function Chat({ initial, role: startRole = 'brand' }) {
-  const { meta } = useApp();
+  const { meta, user, notify } = useApp();
   const saved = load();
   const [messages, setMessages] = useState(saved?.messages || []);
   const [convo, setConvo] = useState(saved?.convo || {});
-  const [shortlist, setShortlist] = useState(saved?.shortlist || []);
+  const [guestShortlist,setGuestShortlist] = useState(saved?.shortlist || []);
+  const [accountShortlist,setAccountShortlist] = useState(null);
+  const accountId = user?.role === 'brand' || user?.role === 'maker' ? user.id : null;
+  const shortlist = accountId ? accountShortlist?.owner === accountId ? accountShortlist.items : [] : guestShortlist;
   const isSaved = (id) => shortlist.some((x) => x.id === id);
-  const toggleSave = (c) => setShortlist((l) => { const has = l.some((x) => x.id === c.id); if (!has) track('shortlist', c.id); return has ? l.filter((x) => x.id !== c.id) : [...l, c]; });
+  useEffect(() => {
+    if (!accountId) return;
+    let active = true;
+    const refresh = () => api.get('/me/bookmarks').then(items => {
+      if (active) setAccountShortlist({owner:accountId,items});
+    }).catch(() => {});
+    void refresh();
+    window.addEventListener('focus',refresh);
+    return () => {active=false;window.removeEventListener('focus',refresh);};
+  }, [accountId]);
+  async function toggleSave(company) {
+    const add = !isSaved(company.id);
+    if (accountId) {
+      try {
+        const items = await api.put('/me/bookmarks/'+encodeURIComponent(company.id),{saved:add});
+        setAccountShortlist({owner:accountId,items});
+      } catch(err) { notify(err.message); return; }
+    } else {
+      setGuestShortlist(items=>add ? [...items,company] : items.filter(item=>item.id!==company.id));
+    }
+    if (add) track('shortlist',company.id);
+  }
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
@@ -58,7 +82,7 @@ export default function Chat({ initial, role: startRole = 'brand' }) {
   const ctrlRef = useRef(null);
   useEffect(() => () => ctrlRef.current?.abort(), []);
 
-  useEffect(() => { save({ messages: messages.filter((m) => !m.pending), convo, shortlist }); }, [messages, convo, shortlist]);
+  useEffect(() => { save({ messages: messages.filter((m) => !m.pending), convo, shortlist:guestShortlist }); }, [messages, convo, guestShortlist]);
   // When a question is sent, bring it to the top so the reply reads downward from it.
   const turns = messages.filter((m) => m.role === 'user').length;
   useEffect(() => {

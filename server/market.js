@@ -4,7 +4,7 @@
 import express from 'express';
 import * as store from './store.js';
 import * as engine from './engine.js';
-import { who, signIn, signOut, need, TEAM } from './auth.js';
+import { who, signIn, signOut, identity, need, TEAM } from './auth.js';
 import { certState } from '../data/enrich.js';
 import { waReply } from './whatsapp.js';
 import { rateLimit } from './guard.js';
@@ -22,11 +22,11 @@ const publicMaker = (m) => m && ({ id: m.id, type: 'maker', name: m.name, city: 
 const publicBrand = (b) => b && ({ id: b.id, type: 'brand', name: b.name, city: b.city, country: b.country, sells: b.sells });
 
 function rfqSummary(r, viewer) {
-  const qs = store.quotesFor(r.id);
+  const qs = store.quotesFor(r.id).filter(q => viewer?.role !== 'maker' || q.makerId === viewer.id);
   const quoted = qs.filter((q) => q.status === 'quoted');
   const mine = viewer?.role === 'maker' ? qs.find((q) => q.makerId === viewer.id) : null;
   return {
-    ...r, brand: publicBrand(store.getBrand(r.brandId)),
+    ...r, ...(viewer?.role === 'maker' && { makerIds: [viewer.id] }), brand: publicBrand(store.getBrand(r.brandId)),
     counts: { invited: qs.length, quoted: quoted.length, declined: qs.filter((q) => q.status === 'declined').length, waiting: qs.filter((q) => q.status === 'requested').length },
     bestPrice: viewer?.role === 'maker' ? undefined : quoted.length ? Math.min(...quoted.map((q) => q.unitPrice)) : null,
     myQuote: mine || undefined,
@@ -79,17 +79,24 @@ export function mountMarket(app, { writeLimit }) {
   }));
   app.post('/api/session', async (req, res) => {
     const id = clean(req.body.id, 80);
-    if (id !== 'team' && !store.getCompany(id)) return res.status(400).json({ error: 'Pick a company from the list.' });
-    signIn(res, id); store.track('sign_in', { who: id });
-    const u = id === 'team' ? TEAM : { id, role: store.getManufacturer(id) ? 'maker' : 'brand', name: store.getCompany(id).name };
+    const u = identity(id);
+    if (!u) return res.status(400).json({ error: 'Pick a company from the list.' });
+    signIn(req, res, id); store.track('sign_in', { who: id });
     await done(res, { user: u });
   });
-  app.delete('/api/session', (req, res) => { signOut(res); res.json({ user: null }); });
+  app.delete('/api/session', (req, res) => { signOut(req, res); res.json({ user: null }); });
 
   // ---------- my account ----------
   app.get('/api/me', need(), (req, res) => {
     const u = req.user;
     res.json({ user: u, company: u.role === 'team' ? null : store.getCompany(u.id), docs: u.role === 'team' ? [] : store.docsFor(u.id), saved: store.savedFor(u.id), unread: store.notificationsFor(u.id).filter((n) => !n.read).length });
+  });
+  app.patch('/api/me/locale', need(), (req, res) => {
+    const locale = req.body?.locale;
+    if (!['en','hi','vi','bn'].includes(locale))
+      return res.status(400).json({ error: 'Choose an available language.' });
+    store.setAccountLocale(req.user.id, locale);
+    res.json({ user: identity(req.user.id) });
   });
 
   app.patch('/api/me/profile', need('maker', 'brand'), async (req, res) => {
@@ -135,6 +142,7 @@ export function mountMarket(app, { writeLimit }) {
     if (!m || !TYPES[m[1]]) return res.status(400).json({ error: 'Upload a PDF, JPEG, PNG or WebP file.', fields: { file: 'Upload a PDF, JPEG, PNG or WebP file.' } });
     const size = Math.floor(m[2].length * 3 / 4);
     if (size > 1.5e6) return res.status(413).json({ error: 'That file is over 1.5 MB.', fields: { file: 'Choose a file under 1.5 MB.' } });
+    if (store.documentLimitReached()) return res.status(409).json({ error: 'Document capacity reached. Remove an unused document from your account before uploading another.' });
     const doc = store.addDoc({ owner: req.user.id, name, kind, type: m[1], size, data: m[2] });
     store.track('document_upload', { who: req.user.id, kind });
     await done(res, { doc }, 201);
@@ -224,7 +232,8 @@ export function mountMarket(app, { writeLimit }) {
     const r = store.getRfq(req.params.id), u = req.user;
     if (!r || !canSee(u, r)) return res.status(404).json({ error: 'That quote request is not here.' });
     const quotes = store.quotesFor(r.id).filter((q) => u.role !== 'maker' || q.makerId === u.id);
-    res.json({ ...rfqSummary(r, u), makers: r.makerIds.map((id) => publicMaker(store.getManufacturer(id))).filter(Boolean), quotes });
+    const summary = rfqSummary(r, u);
+    res.json({ ...summary, makers: summary.makerIds.map((id) => publicMaker(store.getManufacturer(id))).filter(Boolean), quotes });
   });
   app.post('/api/rfqs/:id/quote', need('maker'), async (req, res) => {
     const r = store.getRfq(req.params.id), u = req.user, b = req.body;
@@ -344,8 +353,9 @@ export function mountMarket(app, { writeLimit }) {
   // ---------- WhatsApp ----------
   // The channel a provider (Twilio, Meta Cloud API) would post to. The demo's simulator posts here with the
   // manufacturer's id; a launch maps the sender's number to the company instead.
-  app.post('/api/whatsapp/inbound', waLimit, async (req, res) => {
-    const from = clean(req.body.from, 80), text = clean(req.body.text, 600);
+  app.post('/api/whatsapp/inbound', need('maker', 'team'), waLimit, async (req, res) => {
+    const from = req.user.role === 'maker' ? req.user.id : clean(req.body.from, 80);
+    const text = clean(req.body.text, 600);
     if (!text) return res.status(400).json({ error: 'Write a message.' });
     const reply = waReply(from, text, { simulatedReply, alertForNewMaker });
     store.track('whatsapp', { who: from || 'new' });

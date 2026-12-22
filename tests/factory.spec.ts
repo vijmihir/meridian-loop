@@ -3,10 +3,14 @@ import type { QueueEntry } from '../features/factory/types';
 import type { Product } from '../shared/product';
 import type { Match } from '../shared/marketplace';
 
-test('a staff decision changes the same scoped evidence in matching, factory profile and shop', async ({page,playwright,baseURL})=>{
+test('a staff decision changes the same scoped evidence in matching, factory profile and shop', async ({page,browser,playwright,baseURL})=>{
   const makerId='kaveri-organic-knits', name='Dye-house assessment';
   const brand=await playwright.request.newContext({baseURL});
-  const maker=await playwright.request.newContext({baseURL});
+  const secondURL = process.env.MERIDIAN_TEST_DATABASE_URL && baseURL
+    ? 'http://127.0.0.1:' + (Number(new URL(baseURL).port)+1)
+    : baseURL;
+  const maker=await playwright.request.newContext({baseURL:secondURL});
+  const shopper=await browser.newContext({baseURL:secondURL});
   try {
     await brand.post('/api/session',{data:{id:'harbour-thread'}});
     await maker.post('/api/session',{data:{id:makerId}});
@@ -32,6 +36,9 @@ test('a staff decision changes the same scoped evidence in matching, factory pro
       const matches:Match[]=await (await brand.post('/api/matching/results',{data:requirements})).json();
       expect(matches.some(m=>m.id===makerId)).toBe(eligible);
     }
+    const productPage=await shopper.newPage();
+    await productPage.goto('/shop/products/harbour-crew');
+    await expect(productPage.locator('.evidence-entry').filter({hasText:name})).toContainText('Checked in demo');
     expect((await page.request.post('/api/staff/certificates/review',{data:{makerId,siteId:before.siteId,name,revision:before.revision,decision:'reject',note:'Stale decision'}})).status()).toBe(409);
-  } finally {await brand.dispose();await maker.dispose();}
+  } finally {await brand.dispose();await maker.dispose();await shopper.close();}
 });

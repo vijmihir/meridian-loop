@@ -17,12 +17,18 @@ export function Finder(){
   const [requirements,setRequirements]=useState<Requirements|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
+  const [revision,setRevision]=useState<string|null>(null);
   async function submit(e:FormEvent){
     e.preventDefault();setBusy(true);setError('');
     try{
-      if(!requirements){setRequirements(await write<Requirements>('/matching/extract',{text}));return;}
+      if(!requirements){
+        const [draft, extracted] = await Promise.all([readDraft(),write<Requirements>('/matching/extract',{text})]);
+        setRevision(draft?.revision??null);
+        setRequirements(extracted);
+        return;
+      }
       await write('/matching/results',requirements);
-      await saveDraft({text,requirements,selected:[],submissionId:crypto.randomUUID()});
+      await saveDraft({text,requirements,selected:[],submissionId:crypto.randomUUID(),revision});
       router.push('/brand/matches');
     }catch(err){setError(message(err));}finally{setBusy(false);}
   }
@@ -71,22 +77,25 @@ function deadline(){
 }
 export function Results({compare=false}:{compare?:boolean}){
   const router=useRouter();
-  const {value,error,refresh}=useLoad(loadResults);
+  const {value,error,refresh,setValue}=useLoad(loadResults);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
-  const [selection,setSelection]=useState<string[] | null>(null);
-  const draft=value?.draft;
+  const [selection,setSelection]=useState<Draft | null>(null);
+  const draft=selection ?? value?.draft;
   if(error||!value)return <State error={error}/>;
   if(!draft)return <section className="brand-work"><h1>{compare?'Compare factories':'Factory matches'}</h1><p>Confirm a sourcing brief to see eligible factories.</p><Link href="/brand/find-factory">Create a brief</Link></section>;
-  const selectedIds=selection ?? draft.selected;
+  const selectedIds=draft.selected;
   const selected=value.matches.filter(m=>selectedIds.includes(m.id));
   async function select(id:string){
     if(!draft)return;
     setBusy(true);setNotice('');
     const next=selectedIds.includes(id)?selectedIds.filter(s=>s!==id):[...selectedIds,id];
-    setSelection(next);
-    try{await saveDraft({...draft,selected:next});}
-    catch(err){setSelection(selectedIds);setNotice(message(err));}finally{setBusy(false);}
+    setSelection({...draft,selected:next});
+    try {
+      const saved=await saveDraft({...draft,selected:next});
+      setValue(current=>current ? {...current,draft:saved} : current);
+    } catch(err){setNotice(message(err));refresh();}
+    finally{setSelection(null);setBusy(false);}
   }
   async function send(d:Draft){
     setBusy(true);setNotice('');

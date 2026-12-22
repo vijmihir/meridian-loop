@@ -179,12 +179,23 @@ function Saved({ saved, onChange }) {
 }
 
 function LanguagePick() {
-  const [lang, setL] = useState(getLang());
+  const { user, setUser, notify } = useApp();
+  const [saving,setSaving] = useState(false);
+  const lang = user?.locale || getLang();
+  async function select(locale) {
+    setSaving(true);
+    try {
+      const result = await api.patch('/me/locale',{locale});
+      setLang(locale);
+      setUser(result.user);
+    } catch (err) {notify(err.message);}
+    finally {setSaving(false);}
+  }
   return (
     <section className="panel-box">
       <h2>{t('language', lang)}</h2>
-      <p className="muted small">For the listing form and quote replies on this device. WhatsApp replies use the first language on your profile.</p>
-      <div className="filters">{LANGS.map(([k, label]) => <button key={k} type="button" className="filter" aria-pressed={lang === k} onClick={() => { setLang(k); setL(k); }}>{label}</button>)}</div>
+      <p className="muted small">Quote replies use your account language. WhatsApp replies use the first language on your factory profile.</p>
+      <div className="filters">{LANGS.map(([k, label]) => <button key={k} type="button" className="filter" aria-pressed={lang === k} disabled={saving} onClick={() => select(k)}>{label}</button>)}</div>
     </section>
   );
 }

@@ -7,14 +7,15 @@ import { evidenceLabels } from '../../shared/evidence';
 import './shop.css';
 
 type Company = {id:string;name:string;city:string;country:string;about:string;sells?:string;makes?:string};
-function useResource<T>(path:string): { value?: T; error?: string } {
+function useResource<T>(path:string,interval?:number): { value?: T; error?: string } {
   const [result,setResult]=useState<{path:string;value?:T;error?:string}>();
   useEffect(()=>{
     let active=true;
     const load=()=>api<T>(path).then(value=>{if(active)setResult({path,value});}).catch((e:Error)=>{if(active)setResult({path,error:e.message});});
     void load(); window.addEventListener('focus',load);
-    return ()=>{active=false;window.removeEventListener('focus',load);};
-  },[path]);
+    const timer=interval?setInterval(()=>{if(document.visibilityState==='visible')void load();},interval):undefined;
+    return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',load);};
+  },[path,interval]);
   return result?.path===path ? result : {};
 }
 function Loading({error}:{error?:string}) {return <p role={error?'alert':'status'}>{error||'Loading collection…'}</p>;}
@@ -58,7 +59,7 @@ export function BrandStory({slug}:{slug:string}) {
   return <article className="shop-editorial"><small>{b.city}, {b.country}</small><h1>{b.name}</h1><p>{b.about}</p><Catalogue brandId={b.id}/></article>;
 }
 export function ProductPage({slug}:{slug:string}) {
-  const {value:p,error}=useResource<Product>('/products/'+encodeURIComponent(slug));
+  const {value:p,error}=useResource<Product>('/products/'+encodeURIComponent(slug),5000);
   const [business,setBusiness]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
   if(!p)return <Loading error={error}/>;
   async function handoff() {

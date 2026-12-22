@@ -5,11 +5,14 @@ All paths below begin with /api. Existing paths and response shapes remain suppo
 |---|---|
 | GET /session, POST /session {id}, DELETE /session | Demo login/logout. Returns {user} with brand, maker or team role. |
 | GET /me, PATCH /me/profile | Current organisation and its editable fields. Existing marketplace contract. |
+| PATCH /me/locale | Saves the signed-in account's language. |
+| GET or PUT /me/sourcing-draft | Brand-owned confirmed requirements and shortlist. PUT supplies the last revision or null for initial creation. A stale revision returns 409. |
+| GET /me/bookmarks, PUT /me/bookmarks/:id | Account-owned company bookmarks. PUT accepts {saved}. |
 | GET /manufacturers/:id, /brands/:id | Shared profiles. |
 | POST /matching/extract {text} | Brand. Returns editable requirements directly. |
 | POST /matching/results | Brand. Takes confirmed requirements directly and returns ranked array with factory id, score, parts and gaps. |
 | GET or POST /rfqs | Shared marketplace collection filtered by session. Creation accepts title, quantity, makerIds, optional confirmed requirements and an optional submissionId for retries. With requirements, the server checks eligibility again before creating invitations. |
-| GET /rfqs/:id | Brand sees comparison, maker sees its own quote. |
+| GET /rfqs/:id | Owner brand sees the comparison. An invited maker sees its own invitation and quotation. |
 | POST /rfqs/:id/respond | Invited maker submits status accepted, declined or clarification and optional note. |
 | POST /rfqs/:id/quote | Invited maker submits unitPrice, moq, leadTimeDays, sampleCost, sampleDays, incoterm, optional validUntil and note. Revised terms keep the previous quotation in revisions. |
 | POST /rfqs/:id/sample | Owner brand chooses a quoted makerId. Returns the quote with sampleRequestedAt. Repeating the request returns the same sample timestamp. |
@@ -21,3 +24,5 @@ All paths below begin with /api. Existing paths and response shapes remain suppo
 | POST /products/:slug/referral | Public. Records a referral and returns the destination or labelled demo merchant URL. |
 
 Reuse the legacy search, chat, metrics, documents, notifications, WhatsApp and alerts endpoints. Coordinate edits to this table with all consumers and record the request/response examples in each feature's tests.
+
+The WhatsApp simulator uses a signed-in factory’s own identity. The team account can choose a demo sender. Reset is available only for explicitly configured file fixtures.

@@ -48,7 +48,7 @@ export function FactoryWorkspace({view}:{view:View}) {
   useEffect(()=>{
     const read = () => { if (document.visibilityState === 'visible') void refresh().catch(e=>setError(msg(e))); };
     read();
-    const timer = setInterval(read, 20000);
+    const timer = setInterval(read, 5000);
     window.addEventListener('focus',read);
     return () => {clearInterval(timer);window.removeEventListener('focus',read);};
   },[]);

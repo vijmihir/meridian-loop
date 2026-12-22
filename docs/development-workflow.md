@@ -1,4 +1,4 @@
 # Local development and delivery
-Use Node 22 or later. Run npm ci then npm run dev. Use npm run seed only against a dedicated demo store. Local data is stored in data/state.json; MERIDIAN_STATE can point to an isolated test file. Hosted instances share DATABASE_URL. MERIDIAN_SECRET signs demo sessions. ANTHROPIC_API_KEY is optional for the legacy assistant.
+Use Node 22 or later. Run npm ci then npm run dev with the [team’s Neon branch](shared-neon.md) in the ignored .env. The coordinator runs versioned migrations. An explicit MERIDIAN_STATE file is available for isolated tests. The database stores account sessions. ANTHROPIC_API_KEY is optional for the legacy assistant.
 
 Begin with git status and CLAUDE.md. Review docs/api-contracts, the other portals and their owners before editing. Keep related contracts and consumers together in a feature commit. Run npm test, npm run eval, npm run lint, npm run typecheck, npm run build and npm run test:e2e. Install Chromium with npx playwright install chromium if needed. Fixtures must be isolated from developer and hosted demo data. Push feature branches normally. Coordinate migrations before merging to main.

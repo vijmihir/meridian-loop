@@ -31,6 +31,7 @@ export const api = {
   get: (url) => request(url, {}, { retries: 3 }),
   post: (url, body) => request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }, { timeout: 40_000 }),
   patch: (url, body) => request(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }),
+  put: (url, body) => request(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   del: (url) => request(url, { method: 'DELETE' }),
 };
 

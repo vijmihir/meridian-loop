@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
+import { useApp } from './App.jsx';
 
 // A stand-in for a manufacturer's phone: messages go to the same endpoint a WhatsApp provider would call.
 const STARTERS = {
@@ -17,32 +18,36 @@ const PICKS = [
 ];
 
 export default function WhatsApp({ params }) {
+  const { user } = useApp();
   const [from, setFrom] = useState(params.get('as') || PICKS[0][0]);
   const [lang, setLang] = useState('en');
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
-  useEffect(() => { setMsgs([]); setLang(from === 'jaipur-zari-studio' ? 'hi' : from === 'hanoi-small-batch' ? 'vi' : from === 'padma-green-denim' ? 'bn' : 'en'); }, [from]);
+  const sender = user?.role === 'maker' ? user.id : from;
+  useEffect(() => { setMsgs([]); setLang(sender === 'jaipur-zari-studio' ? 'hi' : sender === 'hanoi-small-batch' ? 'vi' : sender === 'padma-green-denim' ? 'bn' : 'en'); }, [sender]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [msgs]);
 
   async function send(t) {
     const body = (t ?? text).trim(); if (!body || busy) return;
     setText(''); setBusy(true);
     setMsgs((m) => [...m, { me: true, text: body }]);
-    try { const r = await api.post('/whatsapp/inbound', { from: from === 'new' ? '' : from, text: body }); setMsgs((m) => [...m, { me: false, text: r.reply }]); if (r.joined) setFrom(r.joined); }
+    try { const r = await api.post('/whatsapp/inbound', { from: sender === 'new' ? '' : sender, text: body }); setMsgs((m) => [...m, { me: false, text: r.reply }]); if (r.joined) setFrom(r.joined); }
     catch (e) { setMsgs((m) => [...m, { me: false, text: e.message, error: true }]); }
     setBusy(false);
   }
-  const starters = from === 'new' ? ['Hello', 'JOIN Mekong Linen Co | Can Tho, Vietnam | linen shirts | linen, organic cotton | 150'] : STARTERS[lang];
+  const starters = sender === 'new' ? ['Hello', 'JOIN Mekong Linen Co | Can Tho, Vietnam | linen shirts | linen, organic cotton | 150'] : STARTERS[lang];
+  if (user === undefined) return <p role="status">Checking your account…</p>;
+  if (user?.role !== 'maker' && user?.role !== 'team') return <p><a href="#/signin?next=%2Fwhatsapp">Sign in as a factory or team account</a> to open the simulator.</p>;
   return (
     <div className="wrap">
       <div className="page-head"><div><h1>WhatsApp for manufacturers</h1><p>Many factories run on WhatsApp. They see quote requests, quote, decline and update their profile by message, in English, Hindi, Vietnamese or Bengali.</p></div></div>
       <div className="wa-grid">
         <div className="wa-side">
-          <label className="field">Write as
+          {user.role === 'team' ? <label className="field">Write as
             <select className="select" value={from} onChange={(e) => setFrom(e.target.value)}>{PICKS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-          </label>
+          </label> : <p>Writing as <strong>{user.name}</strong></p>}
           <p className="muted small">Try a quote: <code>QUOTE 1004 6.80 500 32</code> answers Little Sprout’s request as Kaveri. Messages go to <code>POST /api/whatsapp/inbound</code>, the address a WhatsApp provider such as Twilio would call.</p>
         </div>
         <div className="wa-phone" aria-label="WhatsApp conversation">

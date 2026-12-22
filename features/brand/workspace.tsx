@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useState} from 'react';
 import type {FormEvent} from 'react';
 import {api} from '../../shared/http';
 import type {Quote,Rfq,RfqDetail} from '../../shared/marketplace';
@@ -70,7 +70,7 @@ export function Requests({id,quotes}:{id?:string;quotes:boolean}){
   return <Collection quotes={quotes}/>;
 }
 function Collection({quotes}:{quotes:boolean}){
-  const {value,error}=useLoad(getRequests);
+  const {value,error}=useLoad(getRequests,5000);
   if(error||!value)return <State error={error}/>;
   return <section className="brand-work"><h1>{quotes?'Quotations':'Sourcing requests'}</h1><RequestList quotes={quotes} items={quotes?value.filter(r=>r.counts.quoted):value}/><div className="brand-actions"><Link href="/brand/find-factory">Find a factory</Link></div></section>;
 }
@@ -82,9 +82,8 @@ const quoteRows:[string,(q:Quote)=>string][]=[
 ];
 function Comparison({id}:{id:string}){
   const load=useCallback(()=>api<RfqDetail>('/rfqs/'+encodeURIComponent(id)),[id]);
-  const {value,error,refresh}=useLoad(load);
+  const {value,error,refresh}=useLoad(load,5000);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
-  useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh();},15000);return()=>clearInterval(timer);},[refresh]);
   async function action(path:string,body:unknown){
     setBusy(true);try{await write('/rfqs/'+encodeURIComponent(id)+'/'+path,body);refresh();setNotice(path==='sample'?'Sample requested.':'Request closed.');}
     catch(err){setNotice(message(err));}finally{setBusy(false);}

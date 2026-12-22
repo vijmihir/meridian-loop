@@ -13,16 +13,17 @@ import { withStore } from './transaction.js';
 import { mountMatching } from './matching.js';
 import { mountCertificates } from './certificates.js';
 import { mountProducts } from './products.js';
+import { mountPreferences } from './preferences.js';
 
 const started = Date.now();
 export const app = express();
 app.set('trust proxy', 1); // Render sits behind one proxy; this keeps rate limits per visitor
 app.disable('x-powered-by');
 app.use(securityHeaders);
+app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
 // small JSON bodies everywhere, except the document upload, which parses its own (up to 3 MB)
 const smallJson = express.json({ limit: '100kb' });
 app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/me/documents' ? next() : smallJson(req, res, next)));
-engine.rebuildIndex();
 // every API call sees the stored state; with Postgres, changes from other instances too
 app.use('/api', withStore);
 
@@ -38,7 +39,7 @@ const clean = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const list = (v) => clean(v, 400).split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12);
 const COUNTRIES_MAKERS = ['India', 'Vietnam', 'China', 'Bangladesh', 'Cambodia', 'Indonesia', 'Sri Lanka', 'Thailand', 'Pakistan', 'Nepal', 'Philippines', 'Laos', 'Japan', 'Other'];
 
-app.get('/api/meta', (req, res) => res.json({ ...engine.stats(), answers: llmEnabled() ? 'claude' : 'built-in', demo: process.env.DEMO_MODE !== '0', storage: store.storageKind() }));
+app.get('/api/meta', (req, res) => res.json({ ...engine.stats(), answers: llmEnabled() ? 'claude' : 'built-in', demo: store.storageKind() === 'file' && process.env.DEMO_MODE !== '0', storage: store.storageKind() }));
 
 app.post('/api/search', chatLimit, async (req, res) => {
   const side = req.body.side === 'maker' ? 'maker' : 'brand';
@@ -171,9 +172,10 @@ mountMarket(app, { writeLimit });
 mountMatching(app);
 mountCertificates(app);
 mountProducts(app);
+mountPreferences(app);
 
 app.post('/api/reset', async (req, res) => {
-  if (process.env.DEMO_MODE === '0') return notFound(res);
+  if (store.storageKind() !== 'file' || process.env.DEMO_MODE === '0') return notFound(res);
   await store.resetState(); engine.rebuildIndex(); res.json({ ok: true });
 });
 

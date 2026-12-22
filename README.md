@@ -6,9 +6,9 @@ A shared investor demo for sustainable apparel sourcing. Brands find factories a
 
 Use Node.js 22 or newer. Run `npm ci` then `npm run dev` and open http://localhost:3000.
 
-To use PostgreSQL, set `DATABASE_URL` in the Git-ignored `.env`. The first request initializes an empty store with sample records. The fallback is `data/state.json`; set `MERIDIAN_STATE` for an isolated file fixture. `npm run seed` replaces the configured demo state, including live demo activity. Use it only on a dedicated demo store.
+Set `DATABASE_URL` in the Git-ignored `.env` using the [shared Neon development branch](docs/shared-neon.md). A coordinator applies `npm run db:migrate` once before the team starts the new version. `npm run seed` runs the same idempotent migrations. Shared PostgreSQL has no reset action.
 
-Set the same `MERIDIAN_SECRET` across hosted instances. Set `ANTHROPIC_API_KEY` to enable the optional legacy assistant provider. The factory finder uses deterministic extraction with a confirmation form. Demo identities and simulated evidence are intended for fictional records.
+Set `ANTHROPIC_API_KEY` to enable the optional legacy assistant provider. The factory finder uses deterministic extraction with a confirmation form. Demo identities and simulated evidence are intended for fictional records.
 
 ## Walkthrough
 
@@ -28,8 +28,8 @@ The original marketplace at `/app.html` retains its assistant, map, directories,
 - `npm run build` compiles the production application.
 - `npx playwright install chromium` installs the browser for `npm run test:e2e` after the build.
 
-To run the concurrency check against PostgreSQL, set `MERIDIAN_TEST_DATABASE_URL` to a **disposable** database and run `node tests/concurrency.mjs`. This check resets its fixture. Browser tests always select an isolated file.
+To run the concurrency check against PostgreSQL, set `MERIDIAN_TEST_DATABASE_URL` to a **disposable** database and run `node tests/concurrency.mjs`. The check creates records and restarts both app processes. Browser tests use an isolated file by default. Set the test database URL to run two browser-test servers against migrated PostgreSQL.
 
-Render and Vercel build the same Next.js app. Set `DATABASE_URL` to a dedicated PostgreSQL demo database for persistence across instances and deployments. Existing stores from the original Express app retain their data and IDs.
+Render and Vercel build the same Next.js app. Each instance uses its configured PostgreSQL database. The legacy Neon migration retains existing data and IDs and keeps the original JSON row as a read-only archive.
 
 See [CLAUDE.md](CLAUDE.md), [development rules](docs/development-rules.md), [architecture](docs/architecture/overview.md) and [API contracts](docs/api-contracts/README.md).

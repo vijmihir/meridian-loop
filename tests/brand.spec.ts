@@ -24,7 +24,10 @@ test('a brand sources 500 shirts, receives two quotes and requests a sample', as
   await page.getByRole('button', { name: 'Send RFQ to selected factories' }).click();
   await expect(page.getByRole('heading', { name: 'Compare quotations' })).toBeVisible();
   const id = page.url().split('/').at(-1);
-  const factory = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  const factoryURL = process.env.MERIDIAN_TEST_DATABASE_URL && baseURL
+    ? 'http://127.0.0.1:' + (Number(new URL(baseURL).port)+1)
+    : baseURL;
+  const factory = await browser.newContext({ baseURL:factoryURL, viewport: { width: 390, height: 844 } });
   const second = await browser.newContext({ baseURL });
   try {
     const handset = await factory.newPage();
@@ -43,8 +46,7 @@ test('a brand sources 500 shirts, receives two quotes and requests a sample', as
       second.request.post('/api/rfqs/' + id + '/quote', { data: { unitPrice: 7.75, moq: 400, leadTimeDays: 41 } }),
     ]);
     await expect(invitation.getByText('Quoted US$7.60 per piece', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: 'Refresh quotations' }).click();
-    await expect(page.getByRole('cell', { name: 'US$7.60', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'US$7.60', exact: true })).toBeVisible({timeout:10000});
     await expect(page.getByRole('cell', { name: 'US$7.75', exact: true })).toBeVisible();
     const own = await (await factory.request.get('/api/rfqs/' + id)).json();
     expect(own.quotes.map((quote: {makerId:string}) => quote.makerId)).toEqual(['kaveri-organic-knits']);
