@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction C: Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: oklch(17% 0.008 150); --bg-2: oklch(21% 0.01 150); --bg-3: oklch(25.5% 0.012 150); --line: oklch(31% 0.012 150);
+  --ink: oklch(94% 0.01 95); --ink-2: oklch(80% 0.01 95); --muted: oklch(64% 0.01 120);
+  --lime: oklch(88% 0.17 128); --lime-ink: oklch(22% 0.04 128); --ok: oklch(82% 0.14 150);
+  --display: "Instrument Serif", Georgia, serif; --body: "Geist", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; } html, body { overflow-x: clip; height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15.5px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-weight: 400; overflow-wrap: break-word; min-width: 0; } p { margin: 0; }
+button { font: inherit; cursor: pointer; color: inherit; }
+.app { display: grid; grid-template-columns: 16rem minmax(0, 1fr) 19rem; height: 100vh; }
+.side { display: grid; grid-template-rows: auto auto 1fr auto; gap: 20px; padding: 20px 16px; background: var(--bg-2); border-right: 1px solid var(--line); }
+.brand { font: 400 26px/1 var(--display); padding: 4px 8px; }
+.new { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-3); font-weight: 500; transition: border-color 200ms ease-out; }
+.new:hover { border-color: var(--muted); } .new kbd { font: 500 12px var(--mono); color: var(--muted); }
+.list { display: grid; gap: 2px; align-content: start; font-size: 14px; }
+.list .h { padding: 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.list a { padding: 8px; border-radius: 8px; color: var(--ink-2); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color 200ms ease-out; }
+.list a:hover { background: var(--bg-3); } .list a[aria-current] { background: var(--bg-3); color: var(--ink); }
+.foot { display: grid; gap: 2px; font-size: 14px; } .foot a { padding: 8px; color: var(--ink-2); text-decoration: none; border-radius: 8px; } .foot a:hover { background: var(--bg-3); }
+main { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.scroll { overflow-y: auto; padding: 48px 56px 24px; }
+.col { max-width: 46rem; margin: 0 auto; display: grid; gap: 28px; }
+.title h1 { font: 400 52px/1 var(--display); letter-spacing: -0.01em; }
+.title p { color: var(--muted); margin-top: 10px; }
+.you { justify-self: end; max-width: 80%; padding: 12px 16px; background: var(--bg-3); border-radius: 14px; color: var(--ink); }
+.steps { display: flex; flex-wrap: wrap; gap: 8px; font: 400 13px var(--mono); color: var(--muted); }
+.steps span { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+.steps span::before { content: "✓ "; color: var(--ok); }
+.ans { font-size: 17px; line-height: 1.7; color: var(--ink-2); } .ans strong { color: var(--ink); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { display: grid; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg-2); transition: border-color 200ms ease-out, transform 200ms ease-out; }
+.card:hover { border-color: var(--muted); transform: translateY(-2px); }
+.card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; filter: saturate(0.85) brightness(0.92); }
+.card .in { padding: 14px; display: grid; gap: 8px; }
+.card h3 { font: 600 15px/1.3 var(--body); }
+.card .meta { color: var(--muted); font-size: 13px; }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font: 500 14px var(--mono); }
+.figs small { display: block; font: 400 11px var(--body); color: var(--muted); }
+.ticks { display: flex; flex-wrap: wrap; gap: 4px; }
+.ticks span { padding: 2px 8px; border-radius: 6px; background: oklch(82% 0.14 150 / 0.12); color: var(--ok); font-size: 12px; font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); background: transparent; border-radius: 999px; font-size: 14px; color: var(--ink-2); transition: border-color 200ms ease-out, color 200ms ease-out; }
+.chips button:hover { border-color: var(--lime); color: var(--lime); }
+.composer { padding: 0 56px 28px; }
+.composer form { max-width: 46rem; margin: 0 auto; display: flex; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-2); }
+.composer input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 12px; font: 400 16px var(--body); color: var(--ink); }
+.composer input::placeholder { color: var(--muted); }
+.composer button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--lime); color: var(--lime-ink); font-weight: 600; transition: filter 200ms ease-out; }
+.composer button:hover { filter: brightness(1.06); }
+.brief { padding: 28px 20px; background: var(--bg-2); border-left: 1px solid var(--line); display: grid; gap: 24px; align-content: start; }
+.brief h2 { font: 400 28px/1 var(--display); }
+.brief dl { margin: 0; display: grid; gap: 2px; }
+.brief dl div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--bg-3); }
+.brief dt { color: var(--muted); font-size: 12px; } .brief dd { margin: 0; font-weight: 500; }
+.short { display: grid; gap: 8px; } .short h3 { font-size: 13px; color: var(--muted); font-weight: 500; }
+.short div { display: flex; justify-content: space-between; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 70rem) { .app { grid-template-columns: 1fr; height: auto; } .side, .brief { display: none; } .scroll, .composer { padding-inline: 16px; } .cards { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Main">
+    <span class="brand">Meridian Loop</span>
+    <button class="new">New conversation <kbd>⌘K</kbd></button>
+    <div class="list"><span class="h">Recent</span><a href="#" aria-current="page">Organic cotton T-shirts, GOTS</a><a href="#">Recycled polyester activewear</a><a href="#">Biodegradable fabric</a><a href="#">Low-water denim in Bangladesh</a></div>
+    <div class="foot"><a href="#">Directory</a><a href="#">Shortlist</a><a href="#">List your company</a></div>
+  </nav>
+  <main>
+    <div class="scroll"><div class="col" id="thread"></div></div>
+    <div class="composer"><form onsubmit="return false"><label for="q" style="position:absolute;left:-9999px">Message</label><input id="q" placeholder="Ask a follow-up, or describe a new brief"><button>Send</button></form></div>
+  </main>
+  <aside class="brief" aria-label="Your brief"><h2>Your brief</h2><dl id="brief"></dl>
+    <div class="short"><h3>Shortlist</h3><div>Save companies to compare them</div></div></aside>
+</div>
+<script src="data.js"></script><script src="shared.js"></script>
+<script>
+const { photoFor, convo, bold } = MLX;
+document.getElementById('brief').innerHTML = convo.brief.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+document.getElementById('thread').innerHTML = `
+  <div class="title"><h1>What are you sourcing?</h1><p>${ML.makers.length} manufacturers and ${ML.brands.length} brands across Asia, searchable in plain words.</p></div>
+  <p class="you">${convo.ask}</p>
+  <div class="steps"><span>Read your brief</span><span>Searched ${ML.makers.length} manufacturers</span><span>Checked 3 requirements</span></div>
+  <p class="ans">${bold(convo.answer)}</p>
+  <div class="cards">${convo.matches.map((m) => { const ph = photoFor(m); return `<article class="card"><img src="${ph.src}" alt="${ph.alt}"><div class="in">
+    <h3>${m.name}</h3><span class="meta">${m.city}, ${m.country}</span>
+    <div class="figs"><span><small>Minimum order</small>${m.moq}</span><span><small>Lead time</small>${m.lead} days</span></div>
+    <div class="ticks">${convo.checks[m.id].map((c) => `<span>${c}</span>`).join('')}</div></div></article>`; }).join('')}</div>
+  <p class="ans">${convo.follow}</p>
+  <div class="chips">${convo.chips.map((c) => `<button>${c}</button>`).join('')}</div>`;
+</script>
+</body>
+</html>

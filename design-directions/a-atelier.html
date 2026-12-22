@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction A: Atelier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Hanken+Grotesk:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: oklch(96% 0.012 85); --paper-2: oklch(92.5% 0.02 84); --paper-3: oklch(86% 0.03 80);
+  --ink: oklch(20% 0.012 60); --ink-2: oklch(33% 0.012 60); --muted: oklch(47% 0.014 62); --rule: oklch(84% 0.02 84);
+  --indigo: oklch(33% 0.12 267); --indigo-2: oklch(42% 0.13 267); --on-indigo: oklch(96% 0.012 85);
+  --scrim: oklch(15% 0.01 60 / 0.62); --white: oklch(98% 0.005 85); --ok: oklch(48% 0.12 150);
+  --display: "Libre Caslon Display", Georgia, serif; --body: "Hanken Grotesk", system-ui, sans-serif; --mono: "DM Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; } html, body { overflow-x: clip; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: inherit; } :focus-visible { outline: 2px solid var(--indigo-2); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-weight: 400; font-synthesis: none; overflow-wrap: break-word; min-width: 0; }
+p { margin: 0; }
+.wrap { width: 100%; max-width: 76rem; margin: 0 auto; padding: 0 40px; }
+button { font: inherit; cursor: pointer; }
+
+/* hero: the photograph is the page */
+.hero { position: relative; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; color: var(--white); isolation: isolate; }
+.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; z-index: -2; filter: saturate(0.9); }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--scrim) 0%, oklch(15% 0.01 60 / 0.35) 55%, transparent 80%); }
+.nav { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+.brand { font: 400 30px/1 var(--display); text-decoration: none; }
+.nav nav { display: flex; gap: 28px; font-size: 15px; font-weight: 500; }
+.nav nav a { text-decoration: none; opacity: 0.9; border-bottom: 2px solid transparent; padding-bottom: 4px; transition: border-color 220ms ease-out; }
+.nav nav a:hover { border-color: currentColor; }
+.hero-body { display: grid; align-content: center; gap: 28px; padding-bottom: 72px; max-width: 44rem; }
+.hero h1 { font: 400 clamp(56px, 7vw, 96px)/0.98 var(--display); letter-spacing: -0.015em; }
+.hero .lead { font-size: 21px; line-height: 1.45; max-width: 34ch; opacity: 0.92; }
+.ask { display: grid; gap: 14px; margin-top: 8px; }
+.roles { display: flex; gap: 8px; }
+.roles button { min-height: 40px; padding: 0 16px; border: 1px solid oklch(98% 0.005 85 / 0.5); background: transparent; color: var(--white); font-size: 15px; font-weight: 500; transition: background-color 220ms ease-out; }
+.roles button[aria-pressed="true"] { background: var(--white); color: var(--ink); border-color: var(--white); }
+.roles button:hover { background: oklch(98% 0.005 85 / 0.14); }
+.box { display: flex; background: var(--paper); box-shadow: 0 24px 60px oklch(10% 0.01 60 / 0.35); }
+.box input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 22px; height: 68px; font: 400 19px var(--body); color: var(--ink); }
+.box input::placeholder { color: var(--muted); }
+.box input:focus-visible { outline: 2px solid var(--indigo-2); outline-offset: -2px; }
+.box button { border: 0; padding: 0 30px; background: var(--indigo); color: var(--on-indigo); font-weight: 600; font-size: 16px; transition: background-color 220ms ease-out; }
+.box button:hover { background: var(--indigo-2); }
+.credit { position: absolute; right: 40px; bottom: 20px; font-size: 13px; opacity: 0.8; }
+
+/* the conversation */
+.convo { padding: 96px 0 120px; }
+.convo-grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 64px; align-items: start; }
+.you { justify-self: end; max-width: 30rem; padding: 16px 20px; background: var(--paper-2); font-size: 18px; }
+.thread { display: grid; gap: 32px; }
+.answer { font-size: 19px; line-height: 1.65; max-width: 60ch; }
+.answer strong { font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.card { display: grid; background: var(--white); outline: 1px solid var(--rule); transition: transform 220ms ease-out; }
+.card:hover { transform: translateY(-3px); }
+.card .ph { aspect-ratio: 4 / 3; overflow: hidden; } .card .ph img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.88); }
+.card .body { display: grid; gap: 10px; padding: 20px; }
+.card h3 { font: 400 28px/1.05 var(--display); }
+.card .where { color: var(--muted); font-size: 14px; }
+.figs { display: flex; gap: 24px; padding: 12px 0; border-block: 1px solid var(--rule); font-family: var(--mono); font-size: 15px; }
+.figs span { display: grid; } .figs small { font: 500 12px var(--body); color: var(--muted); }
+.ticks { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ok); font-size: 14px; font-weight: 500; }
+.card .act { display: flex; justify-content: space-between; align-items: center; padding-top: 6px; }
+.card .act a { font-weight: 600; font-size: 15px; text-decoration: none; border-bottom: 2px solid var(--ink); }
+.save { min-height: 36px; padding: 0 12px; border: 1px solid var(--rule); background: transparent; font-size: 14px; }
+.follow { font-size: 19px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 42px; padding: 0 16px; border: 1px solid var(--ink); background: var(--paper); font-size: 15px; font-weight: 500; transition: background-color 220ms ease-out; }
+.chips button:hover { background: var(--paper-2); }
+aside { position: sticky; top: 24px; display: grid; gap: 4px; padding: 28px; background: var(--indigo); color: var(--on-indigo); }
+aside h2 { font: 400 34px/1 var(--display); margin-bottom: 16px; }
+aside dl { margin: 0; display: grid; }
+aside dl div { display: grid; grid-template-columns: 7rem 1fr; padding: 10px 0; border-bottom: 1px solid oklch(96% 0.012 85 / 0.22); font-size: 15px; }
+aside dt { opacity: 0.7; }
+aside dd { margin: 0; }
+aside p { margin-top: 16px; font-size: 14px; opacity: 0.8; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 60rem) { .convo-grid { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr; } .wrap { padding: 0 16px; } .nav nav { display: none; } }
+</style>
+</head>
+<body>
+<header class="hero" id="start">
+  <img id="hero-img" alt="">
+  <div class="wrap nav"><a class="brand" href="#">Meridian Loop</a><nav><a href="#">Assistant</a><a href="#">Directory</a><a href="#">List your company</a></nav></div>
+  <div class="wrap"><div class="hero-body">
+    <h1>Find who makes it.</h1>
+    <p class="lead">Describe what you need. The assistant searches every sustainable maker on Meridian Loop and tells you who fits, and why.</p>
+    <div class="ask">
+      <div class="roles"><button aria-pressed="true">I’m a brand</button><button aria-pressed="false">I’m a manufacturer</button></div>
+      <form class="box" onsubmit="return false"><label for="q" style="position:absolute;left:-9999px">Describe what you need</label><input id="q" placeholder="Organic cotton T-shirts, 500 units, GOTS"><button>Ask</button></form>
+    </div>
+  </div></div>
+  <p class="credit" id="credit"></p>
+</header>
+
+<section class="convo" id="convo">
+  <div class="wrap convo-grid">
+    <div class="thread" id="thread"></div>
+    <aside><h2>Your brief</h2><dl id="brief"></dl><p>The assistant keeps this as you talk. Change any of it in plain words.</p></aside>
+  </div>
+</section>
+
+<script src="data.js"></script><script src="shared.js"></script>
+<script>
+const { P, photoFor, convo, bold } = MLX;
+document.getElementById('hero-img').src = P.hero.src; document.getElementById('hero-img').alt = P.hero.alt;
+document.getElementById('credit').textContent = 'Photo: ' + P.hero.credit;
+document.getElementById('brief').innerHTML = convo.brief.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+document.getElementById('thread').innerHTML = `
+  <p class="you">${convo.ask}</p>
+  <p class="answer">${bold(convo.answer)}</p>
+  <div class="cards">${convo.matches.map((m) => { const ph = photoFor(m); return `
+    <article class="card"><div class="ph"><img src="${ph.src}" alt="${ph.alt}"></div><div class="body">
+      <h3>${m.name}</h3><span class="where">${m.city}, ${m.country}</span>
+      <div class="figs"><span><small>Minimum order</small>${m.moq}</span><span><small>Lead time</small>${m.lead} days</span></div>
+      <div class="ticks">${convo.checks[m.id].map((c) => `<span>✓ ${c}</span>`).join('')}</div>
+      <div class="act"><a href="#">View profile</a><button class="save">Save</button></div>
+    </div></article>`; }).join('')}</div>
+  <p class="follow">${convo.follow}</p>
+  <div class="chips">${convo.chips.map((c) => `<button>${c}</button>`).join('')}</div>`;
+</script>
+</body>
+</html>
