@@ -1,7 +1,6 @@
-// Meridian Loop API: two-way search, company profiles, and joining. Serves the built site from /dist.
+// Meridian Loop marketplace API, shared by the Next.js routes and standalone API tests.
 import express from 'express';
 import path from 'node:path';
-import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as store from './store.js';
 import { locate } from './geo.js';
@@ -10,8 +9,11 @@ import { llmEnabled, MODEL, writeAnswer } from './llm.js';
 import { builtinTurn, claudeTurn } from './assistant.js';
 import { rateLimit, securityHeaders, cleanState } from './guard.js';
 import { mountMarket, alertForNewBrand, alertForNewMaker } from './market.js';
+import { withStore } from './transaction.js';
+import { mountMatching } from './matching.js';
+import { mountCertificates } from './certificates.js';
+import { mountProducts } from './products.js';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const started = Date.now();
 export const app = express();
 app.set('trust proxy', 1); // Render sits behind one proxy; this keeps rate limits per visitor
@@ -22,7 +24,7 @@ const smallJson = express.json({ limit: '100kb' });
 app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/me/documents' ? next() : smallJson(req, res, next)));
 engine.rebuildIndex();
 // every API call sees the stored state; with Postgres, changes from other instances too
-app.use('/api', async (req, res, next) => { try { await store.ready(); next(); } catch (err) { next(err); } });
+app.use('/api', withStore);
 
 const chatLimit = rateLimit({ windowMs: 60_000, max: 30, message: 'That is a lot of questions in a minute. Wait a moment and ask again.' });
 const writeLimit = rateLimit({ windowMs: 10 * 60_000, max: 30, message: 'Too many changes from here in a few minutes. Wait a moment and try again.' });
@@ -59,7 +61,7 @@ app.post('/api/chat', chatLimit, async (req, res) => {
   const last = history[history.length - 1];
   if (!last || last.role !== 'user') return res.status(400).json({ error: 'Say what you are looking for.' });
   const state = cleanState(req.body.state);
-  store.track('question', { session: clean(req.body.session, 40) });
+  await store.transaction(() => store.track('question', { session: clean(req.body.session, 40) }));
 
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
@@ -166,6 +168,9 @@ app.post('/api/join', writeLimit, async (req, res) => {
 });
 
 mountMarket(app, { writeLimit });
+mountMatching(app);
+mountCertificates(app);
+mountProducts(app);
 
 app.post('/api/reset', async (req, res) => {
   if (process.env.DEMO_MODE === '0') return notFound(res);
@@ -174,16 +179,8 @@ app.post('/api/reset', async (req, res) => {
 
 app.use('/api', (req, res) => notFound(res));
 
-const dist = path.join(here, '..', 'dist');
-if (fs.existsSync(dist)) {
-  // Built assets have hashed names, so they can be cached for a year; the page itself never is.
-  app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '365d' }));
-  app.use(express.static(dist, { maxAge: 0 }));
-  app.get(/^(?!\/api).*/, (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(dist, 'index.html')); });
-}
-
 // Any error that slips through becomes a short JSON answer, never a stack trace.
-app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+app.use((err, req, res, next) => {
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'That request was not valid JSON.' });
   if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'That request is too large.' });
   console.error('Unhandled error:', err);

@@ -8,6 +8,7 @@ import { who, signIn, signOut, need, TEAM } from './auth.js';
 import { certState } from '../data/enrich.js';
 import { waReply } from './whatsapp.js';
 import { rateLimit } from './guard.js';
+import { sourcingSchema, matchFactories } from '../shared/sourcing.js';
 
 const waLimit = rateLimit({ windowMs: 60_000, max: 60, message: 'Too many WhatsApp messages in a minute.' });
 
@@ -170,6 +171,7 @@ export function mountMarket(app, { writeLimit }) {
     const m = store.getManufacturer(makerId);
     const c = m?.certifications.find((x) => x.name === req.body.cert);
     if (!c) return res.status(404).json({ error: 'That certificate is not on the profile.' });
+    if (c.siteId) return res.status(409).json({ error: 'Site certificates are reviewed in the staff queue.' });
     const today = new Date().toISOString().slice(0, 10);
     const found = c.issuer !== 'Self-reported' && c.check?.status !== 'not-found';
     const check = { status: found ? 'checked' : 'not-found', on: today, register: `${c.issuer === 'Self-reported' ? 'Issuer' : c.issuer} public register` };
@@ -189,11 +191,27 @@ export function mountMarket(app, { writeLimit }) {
     const b = req.body, errors = {};
     const title = clean(b.title, 120), detail = clean(b.detail, 600), quantity = Math.round(num(b.quantity, 1, 1e7) || 0);
     const makerIds = [...new Set(list(b.makerIds, 8))].filter((id) => store.getManufacturer(id));
+    let requirements;
+    const submissionId = clean(b.submissionId, 80);
+    if (submissionId) {
+      const previous = store.rfqs().find(r => r.brandId === req.user.id && r.submissionId === submissionId);
+      if (previous) return done(res, rfqSummary(previous, req.user));
+    }
+    if (b.requirements !== undefined) {
+      const parsed = sourcingSchema.safeParse(b.requirements);
+      if (!parsed.success) return res.status(400).json({ error: 'Review the sourcing requirements.' });
+      requirements = parsed.data;
+      if (requirements.quantity !== quantity) errors.quantity = 'Confirm the quantity before sending.';
+      const eligible = new Set(matchFactories(requirements, store.getManufacturers()).map(m => m.id));
+      if (!Array.isArray(b.makerIds) || b.makerIds.length > 8 || b.makerIds.some(id => !eligible.has(id)))
+        return res.status(409).json({ error: 'A selected factory is no longer eligible. Review the latest matches.' });
+    }
     if (!title) errors.title = 'Say what you want made.';
     if (!quantity) errors.quantity = 'Write the quantity as a number.';
     if (!makerIds.length) errors.makerIds = 'Choose at least one manufacturer.';
     if (Object.keys(errors).length) return res.status(400).json({ error: 'Check the highlighted fields.', fields: errors });
     const r = store.addRfq({ id: store.newId('rfq'), brandId: req.user.id, title, detail, materials: list(b.materials), quantity, target: clean(b.target, 60) || 'Open to quotes',
+      ...(requirements && { requirements }), ...(submissionId && { submissionId }),
       certifications: list(b.certifications, 6), makerIds, createdAt: new Date().toISOString(), deadline: clean(b.deadline, 20) || null, status: 'open', awardedTo: null });
     for (const id of makerIds) {
       store.upsertQuote({ id: `${r.id}:${id}`, rfqId: r.id, makerId: id, status: 'requested', at: r.createdAt });
@@ -221,17 +239,23 @@ export function mountMarket(app, { writeLimit }) {
       if (moq === null) errors.moq = 'Write the minimum order as a number.';
       if (leadTimeDays === null) errors.leadTimeDays = 'Write the lead time in days.';
       if (Object.keys(errors).length) return res.status(400).json({ error: 'Check the highlighted fields.', fields: errors });
-      q = { status: 'quoted', unitPrice: money(unitPrice), moq: Math.round(moq), leadTimeDays: Math.round(leadTimeDays), sampleCost: num(b.sampleCost, 0, 1e5), sampleDays: num(b.sampleDays, 1, 120), incoterm: clean(b.incoterm, 4).toUpperCase() || 'FOB', note: clean(b.note, 300) };
+      const validUntil = clean(b.validUntil, 10);
+      if (validUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil) || !Number.isFinite(Date.parse(validUntil)) || new Date(validUntil).toISOString().slice(0,10) !== validUntil || validUntil < new Date().toISOString().slice(0,10)))
+        return res.status(400).json({ error: 'Choose a valid expiry date today or later.' });
+      q = { status: 'quoted', unitPrice: money(unitPrice), moq: Math.round(moq), leadTimeDays: Math.round(leadTimeDays), sampleCost: num(b.sampleCost, 0, 1e5), sampleDays: num(b.sampleDays, 1, 120), incoterm: clean(b.incoterm, 4).toUpperCase() || 'FOB', validUntil: validUntil || null, note: clean(b.note, 300) };
     }
-    const saved = store.upsertQuote({ id: `${r.id}:${u.id}`, rfqId: r.id, makerId: u.id, at: new Date().toISOString(), ...q });
+    const reply = store.recordQuoteReply(r.id, u.id, q);
+    if (!reply) return res.status(409).json({ error: 'These terms are final.' });
+    if (!reply.changed) return done(res, reply.quote);
     store.notify(r.brandId, 'quote', q.status === 'quoted' ? `${u.name} sent a quote` : `${u.name} declined`, q.status === 'quoted' ? `US$${q.unitPrice} a piece, ${q.moq.toLocaleString()} minimum, ${q.leadTimeDays} days.` : q.note || 'No reason given.', `#/quotes/${r.id}`);
     store.track(q.status === 'quoted' ? 'quote_received' : 'quote_declined', { who: u.id, rfq: r.id });
-    await done(res, saved);
+    await done(res, reply.quote);
   });
   app.post('/api/rfqs/:id/simulate', need('brand', 'team'), async (req, res) => {
     const r = store.getRfq(req.params.id), u = req.user;
     if (!r || (u.role === 'brand' && r.brandId !== u.id)) return res.status(404).json({ error: 'That quote request is not here.' });
     let n = 0;
+    if (r.status !== 'open') return res.status(409).json({ error: 'This request is closed.' });
     for (const q of store.quotesFor(r.id).filter((x) => x.status === 'requested')) {
       const m = store.getManufacturer(q.makerId), reply = simulatedReply(m, r);
       if (!reply) continue;
@@ -244,6 +268,7 @@ export function mountMarket(app, { writeLimit }) {
   app.post('/api/rfqs/:id/award', need('brand'), async (req, res) => {
     const r = store.getRfq(req.params.id);
     if (!r || r.brandId !== req.user.id) return res.status(404).json({ error: 'That quote request is not here.' });
+    if (r.status !== 'open') return res.status(409).json({ error: 'This request is closed.' });
     const q = store.quotesFor(r.id).find((x) => x.makerId === req.body.makerId && x.status === 'quoted');
     if (!q) return res.status(400).json({ error: 'Choose a manufacturer that sent a quote.' });
     store.updateRfq(r.id, { status: 'awarded', awardedTo: q.makerId, awardedAt: new Date().toISOString() });
@@ -259,6 +284,32 @@ export function mountMarket(app, { writeLimit }) {
     if (!r || r.brandId !== req.user.id) return res.status(404).json({ error: 'That quote request is not here.' });
     store.updateRfq(r.id, { status: 'closed' });
     await done(res, rfqSummary(store.getRfq(r.id), req.user));
+  });
+  app.post('/api/rfqs/:id/respond', need('maker'), async (req, res) => {
+    const r = store.getRfq(req.params.id);
+    const q = r && store.quotesFor(r.id).find(x => x.makerId === req.user.id);
+    if (!q) return res.status(404).json({ error: 'Invitation not found.' });
+    const { status } = req.body;
+    const note = clean(req.body.note, 300);
+    if (!['accepted', 'declined', 'clarification'].includes(status) || (status === 'clarification' && !note))
+      return res.status(400).json({ error: 'Choose a response and include your question when asking for clarification.' });
+    if (q.status === status && q.note === note) return done(res, q);
+    if (r.status !== 'open' || ['quoted', 'declined'].includes(q.status)) return res.status(409).json({ error: 'This invitation has a final response.' });
+    const reply = store.upsertQuote({ ...q, status, note, at: new Date().toISOString() });
+    store.notify(r.brandId, 'rfq', req.user.name + ' · ' + status, note || r.title, '#/quotes/' + r.id);
+    await done(res, reply);
+  });
+  app.post('/api/rfqs/:id/sample', need('brand'), async (req, res) => {
+    const r = store.getRfq(req.params.id);
+    if (!r || r.brandId !== req.user.id) return res.status(404).json({ error: 'Request not found.' });
+    const q = store.quotesFor(r.id).find(x => x.makerId === req.body.makerId && x.status === 'quoted');
+    if (!q) return res.status(400).json({ error: 'Select a factory that has submitted a quotation.' });
+    if (q.sampleRequestedAt) return done(res, q);
+    if (r.status !== 'open' || (q.validUntil && q.validUntil < new Date().toISOString().slice(0, 10)))
+      return res.status(409).json({ error: 'The request or quotation has expired.' });
+    const reply = store.upsertQuote({ ...q, sampleRequestedAt: new Date().toISOString() });
+    store.notify(q.makerId, 'sample', req.user.name + ' requested a sample', r.title, '#/quotes/' + r.id);
+    await done(res, reply);
   });
 
   // ---------- events and metrics ----------

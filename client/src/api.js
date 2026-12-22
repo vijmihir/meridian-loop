@@ -46,4 +46,4 @@ export function track(type, ref = '') {
   request('/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, session: sessionId(), ref }) }).catch(() => {});
 }
 export const fmtMoney = (n) => (n == null ? '' : `US$${Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`);
-export const certLabel = { checked: 'Checked in the register', given: 'As given by the company', expired: 'Expired', 'not-found': 'Not found in the register' };
+export { evidenceLabels as certLabel } from '../../shared/evidence.js';

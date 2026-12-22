@@ -4,9 +4,14 @@ import { Index, parseConstraints, describeConstraints } from './rag.js';
 import * as store from './store.js';
 import { locate } from './geo.js';
 import { certState } from '../data/enrich.js';
+import { extractBrief, matchFactories } from '../shared/sourcing.js';
 
-let index = new Index();
-store.onCompaniesChange(() => rebuildIndex());
+const indices = new WeakMap();
+function currentIndex() {
+  const makers = store.getManufacturers();
+  if (!indices.has(makers)) rebuildIndex();
+  return indices.get(makers);
+}
 const placeOf = (x) => (x.city === x.country ? x.city : `${x.city}, ${x.country}`);
 const lowerFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 // Everything here is clothing, so product categories are not worth showing as a filter.
@@ -26,24 +31,38 @@ export function rebuildIndex() {
     docs.push({ id: `${b.id}#about`, kind: 'brand', entityId: b.id, title: `${b.name}, ${b.city}`, text: `${b.name} in ${b.city}, ${b.country} sells ${b.sells}. ${b.about} Values: ${b.values.join(', ')}.` });
     b.needs.forEach((n, i) => docs.push({ id: `${b.id}#need${i}`, kind: 'brand', entityId: b.id, need: i, title: `${b.name} is looking for: ${n.title}`, text: `${n.title}. ${n.detail} Materials: ${n.materials.join(', ')}. Quantity ${n.quantity} units. Target ${n.target}.${n.certifications.length ? ` Needs ${n.certifications.join(', ')}.` : ''}${n.countries.length ? ` Prefers ${n.countries.join(', ')}.` : ''}` }));
   }
-  index = new Index().build(docs);
+  indices.set(store.getManufacturers(), new Index().build(docs));
   return docs.length;
 }
 
-export const stats = () => ({ passages: index.docs.length, makers: store.getManufacturers().length, brands: store.getBrands().length });
+export const stats = () => ({ passages: currentIndex().docs.length, makers: store.getManufacturers().length, brands: store.getBrands().length });
 
 const hasCert = (list, wanted) => list.some((c) => c.toLowerCase().includes(wanted.toLowerCase().split(' ')[0].replace('-', '')) || c.toLowerCase().includes(wanted.toLowerCase().split(' ')[0]));
 
 // Rank one side: group passages by company, add up relevance, and check the brief's hard requirements.
 function rank(query, kind, checksFor) {
   const constraints = parseConstraints(query);
+  const brief = extractBrief(query);
+  if (kind === 'maker' && brief.product === 'T-shirts' && brief.quantity) {
+    constraints.maxMoq = brief.quantity;
+    // The legacy retrieval route kept accepting factory certificates without facility metadata.
+    // Its existing certificate checks still apply alongside structured trade eligibility.
+    const tradeBrief = { ...brief, certifications: [], must: brief.must.filter(field => field !== 'certifications') };
+    const ranked = matchFactories(tradeBrief, store.getManufacturers()).flatMap(m => {
+      const checks = [...makerChecks(m.id, constraints), ...m.parts.filter(p => brief.must.includes(p.field)).map(p => ({ label: p.label + ': ' + p.fact, ok: p.pass }))];
+      if (checks.some(c => !c.ok)) return [];
+      const passages = currentIndex().docs.filter(d => d.entityId === m.id);
+      return [{ id: m.id, checks, meetsAll: true, passages, relevance: m.score / 100, fit: 1 }];
+    });
+    return { constraints, expansions: [], ranked: ranked.slice(0, 6) };
+  }
   // Numbers and limits are checked against each profile below; leaving them in the text
   // would make "under 500 units" favour any profile that happens to say "500".
   const text = query
     .replace(/(?:moq|minimum order|min\.? order|lead time|run size|quantity)[^,.;]*/gi, ' ')
     .replace(/\b(?:within|under|below|less than|fewer than|max(?:imum)?|up to|about|around|roughly)\s*\d[\d,]*\s*(?:units|pieces|pcs|days|weeks)?/gi, ' ')
     .replace(/\b\d[\d,]*\s*(?:units|pieces|pcs|days|weeks)\b/gi, ' ');
-  const { results, expansions } = index.search(text.trim() || query, { kinds: [kind], k: 80 });
+  const { results, expansions } = currentIndex().search(text.trim() || query, { kinds: [kind], k: 80 });
   const byId = new Map();
   for (const r of results) {
     const e = byId.get(r.doc.entityId) || { score: 0, passages: [] };
@@ -73,6 +92,7 @@ function makerChecks(id, c) {
     checks.push(!have ? { label: `${want} certified`, ok: false }
       : st === 'expired' ? { label: `${want} expired`, ok: false }
       : st === 'not-found' ? { label: `${want} not in the register`, ok: false }
+      : have.siteId && st !== 'checked' ? { label: `${want} site evidence: ${st}`, ok: false }
       : { label: `${want} certified${st === 'checked' ? ', checked' : ''}`, ok: !c.verifiedOnly || st === 'checked' });
   }
   if (c.verifiedOnly && !c.certifications.length) checks.push({ label: 'Certificates checked', ok: m.certifications.length > 0 && m.certifications.every((x) => certState(x) === 'checked') });

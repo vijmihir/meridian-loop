@@ -108,7 +108,7 @@ export default function Profile({ kind, id }) {
                 <tbody>{p.certifications.map((c) => { const st = certState(c); return (
                   <tr key={c.name}><td>{c.name}</td><td>{c.issuer}</td><td>{fmtDate(c.validUntil)}</td>
                     <td><span className={`cert-chip cert-chip--${st}`}>{certLabel[st]}</span>{c.check?.on && st !== 'expired' && <span className="where"> {fmtDate(c.check.on)}</span>}</td>
-                    {canCheck && <td>{st !== 'expired' && <button type="button" className="text-btn" disabled={checking === c.name} onClick={() => check(c.name)}>{checking === c.name ? 'Checking' : 'Check in the register'}</button>}</td>}
+                    {canCheck && <td>{c.siteId ? <a href={user.role === 'team' ? '/staff' : '/factory/certificates'}>Site evidence</a> : st !== 'expired' && <button type="button" className="text-btn" disabled={checking === c.name} onClick={() => check(c.name)}>{checking === c.name ? 'Checking' : 'Check demo record'}</button>}</td>}
                   </tr>); })}</tbody>
               </table>
             </section>

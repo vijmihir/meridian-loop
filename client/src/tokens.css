@@ -18,8 +18,8 @@
   --shadow-float: 0 24px 60px oklch(10% 0.01 60 / 0.35); --shadow-dialog: 0 30px 80px oklch(10% 0 0 / 0.3);
   --color-on-photo: #ffffff; --color-shadow: oklch(20% 0 0 / 0.08);
   --color-sea: #edf3f0; --color-land: #e2e6df; --color-land-edge: #cfd5cc; --color-pin: #9a9a9a;
-  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif; --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
+  --font-outlier: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   --radius-card: 12px; --radius-control: 8px; --radius-pill: 999px; --rule-hair: 1px; --rule-ink: 1px;
   --shadow-card: 0 10px 28px var(--color-shadow);
   --tracking-display: -0.035em; --display-weight: 500;

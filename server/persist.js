@@ -1,62 +1,77 @@
-// Where Meridian Loop keeps what changes: one JSON document.
-// - DATABASE_URL set (Neon, Supabase or any Postgres): one row in table meridian_state, shared by every server
-//   instance, so it survives restarts and works on Vercel and Render.
-// - Otherwise a JSON file (data/state.json locally, /tmp on Vercel), written atomically.
-import fs from 'node:fs';
+// Existing JSON documents can be opened directly. Every write holds the lock from read through commit.
+import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
+import os from 'node:os';
+import crypto from 'node:crypto';
+import lockfile from 'proper-lockfile';
+import pg from 'pg';
 
 function fileBackend() {
-  const file = process.env.MERIDIAN_STATE || (process.env.VERCEL ? '/tmp/meridian-state.json' : path.join(here, '..', 'data', 'state.json'));
+  const file = process.env.MERIDIAN_STATE || (process.env.VERCEL ? path.join(os.tmpdir(), 'meridian-state.json') : path.resolve('data/state.json'));
+  async function read() {
+    let raw;
+    try { raw = await fs.readFile(file, 'utf8'); }
+    catch (err) { if (err.code === 'ENOENT') return null; throw err; }
+    try { return JSON.parse(raw); }
+    catch { await fs.copyFile(file, file + '.broken-' + Date.now()); return null; }
+  }
   return {
-    kind: 'file',
-    async load() {
-      let raw;
-      try { raw = fs.readFileSync(file, 'utf8'); } catch { return null; }
-      try { return JSON.parse(raw); } catch (err) {
-        console.error(`State file unreadable (${err.message}); starting fresh and keeping a copy.`);
-        try { fs.copyFileSync(file, `${file}.broken-${Date.now()}`); } catch { /* nothing to keep */ }
-        return null;
-      }
+    kind: 'file', read,
+    async update(change) {
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      const release = await lockfile.lock(file, { realpath: false, retries: { retries: 100, minTimeout: 5, maxTimeout: 150, randomize: true } });
+      try {
+        const next = await change(await read());
+        if (next !== undefined) {
+          const tmp = file + '.' + crypto.randomUUID() + '.tmp';
+          try { await fs.writeFile(tmp, JSON.stringify(next)); await fs.rename(tmp, file); }
+          finally { await fs.rm(tmp, { force: true }); }
+        }
+      } finally { await release(); }
     },
-    async save(data) {
-      const tmp = `${file}.${process.pid}.tmp`;
-      try { fs.writeFileSync(tmp, JSON.stringify(data)); fs.renameSync(tmp, file); }
-      catch (err) { console.error(`Could not save state (${err.message}); keeping it in memory.`); }
-    },
-    async stamp() { try { return fs.statSync(file).mtimeMs; } catch { return 0; } },
   };
 }
 
-function pgBackend(url) {
-  let pool;
-  const db = async () => {
-    if (pool) return pool;
-    const { default: pg } = await import('pg');
-    pool = new pg.Pool({ connectionString: url, max: 3, ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false } });
-    await pool.query('create table if not exists meridian_state (id int primary key, version bigint not null, data jsonb not null, updated_at timestamptz not null default now())');
-    return pool;
-  };
+function postgresBackend(url) {
+  const host = new URL(url).hostname;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
+  const pool = new pg.Pool({ connectionString: url, max: 4, connectionTimeoutMillis: 10000, ssl: local ? false : { rejectUnauthorized: true } });
+  let schema;
+  function initialize() {
+    schema ??= (async () => {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock(92617001)');
+        await client.query('CREATE TABLE IF NOT EXISTS meridian_state (id int primary key, version bigint not null, data jsonb not null, updated_at timestamptz not null default now())');
+        await client.query('COMMIT');
+      } catch (err) { await client.query('ROLLBACK'); throw err; }
+      finally { client.release(); }
+    })().catch(err => { schema = undefined; throw err; });
+    return schema;
+  }
   return {
     kind: 'postgres',
-    async load() {
-      const r = await (await db()).query('select data from meridian_state where id = 1');
-      return r.rows[0]?.data ?? null;
+    async read() {
+      await initialize();
+      return (await pool.query('SELECT data FROM meridian_state WHERE id=1')).rows[0]?.data ?? null;
     },
-    async save(data) {
-      await (await db()).query(
-        `insert into meridian_state (id, version, data) values (1, 1, $1)
-         on conflict (id) do update set data = excluded.data, version = meridian_state.version + 1, updated_at = now()`,
-        [JSON.stringify(data)],
-      );
-    },
-    async stamp() {
-      const r = await (await db()).query('select version from meridian_state where id = 1');
-      return Number(r.rows[0]?.version ?? 0);
+    async update(change) {
+      await initialize();
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        // Also serializes first use, when there is no row to lock yet.
+        await client.query('SELECT pg_advisory_xact_lock(92617002)');
+        const { rows } = await client.query('SELECT data FROM meridian_state WHERE id=1 FOR UPDATE');
+        const next = await change(rows[0]?.data ?? null);
+        if (next !== undefined) await client.query(
+          'INSERT INTO meridian_state(id,version,data) VALUES(1,1,$1) ON CONFLICT(id) DO UPDATE SET data=excluded.data, version=meridian_state.version+1, updated_at=now()',
+          [JSON.stringify(next)]);
+        await client.query('COMMIT');
+      } catch (err) { await client.query('ROLLBACK'); throw err; }
+      finally { client.release(); }
     },
   };
 }
-
-export const backend = process.env.DATABASE_URL ? pgBackend(process.env.DATABASE_URL) : fileBackend();
+export const backend = process.env.DATABASE_URL ? postgresBackend(process.env.DATABASE_URL) : fileBackend();

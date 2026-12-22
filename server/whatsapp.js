@@ -70,17 +70,23 @@ export function waReply(from, text, { simulatedReply, alertForNewMaker }) {
     const r = byCode(x[1]);
     if (!r) return { reply: say(lang, 'nocode', { code: x[1] }), lang };
     const q = { status: 'quoted', unitPrice: Math.round(Number(x[2]) * 100) / 100, moq: Number(x[3].replace(/,/g, '')), leadTimeDays: Number(x[4]), sampleCost: m.sampleCost, sampleDays: m.sampleDays, incoterm: (m.incoterms || ['FOB'])[0], note: 'Sent on WhatsApp.', via: 'whatsapp' };
-    store.upsertQuote({ id: `${r.id}:${m.id}`, rfqId: r.id, makerId: m.id, at: new Date().toISOString(), ...q });
-    store.notify(r.brandId, 'quote', `${m.name} sent a quote`, `US$${q.unitPrice} a piece, ${q.moq.toLocaleString()} minimum, ${q.leadTimeDays} days.`, `#/quotes/${r.id}`);
-    store.track('quote_received', { who: m.id, rfq: r.id, via: 'whatsapp' });
+    if (![q.unitPrice, q.moq, q.leadTimeDays].every(Number.isFinite) || q.unitPrice <= 0 || q.moq <= 0 || q.leadTimeDays <= 0 || q.leadTimeDays > 365)
+      return { reply: say(lang, 'unclear'), lang };
+    const result = store.recordQuoteReply(r.id, m.id, q);
+    if (!result) return { reply: say(lang, 'nocode', { code: x[1] }), lang };
+    if (result.changed) {
+      store.notify(r.brandId, 'quote', `${m.name} sent a quote`, `US$${q.unitPrice} a piece, ${q.moq.toLocaleString()} minimum, ${q.leadTimeDays} days.`, `#/quotes/${r.id}`);
+      store.track('quote_received', { who: m.id, rfq: r.id, via: 'whatsapp' });
+    }
     return { reply: say(lang, 'quoted', { brand: store.getBrand(r.brandId)?.name, price: q.unitPrice, moq: q.moq.toLocaleString(), days: q.leadTimeDays }), lang };
   }
   x = /^decline\s+(\w+)\s*(.*)$/i.exec(t);
   if (x) {
     const r = byCode(x[1]);
     if (!r) return { reply: say(lang, 'nocode', { code: x[1] }), lang };
-    store.upsertQuote({ id: `${r.id}:${m.id}`, rfqId: r.id, makerId: m.id, at: new Date().toISOString(), status: 'declined', note: x[2] || '', via: 'whatsapp' });
-    store.notify(r.brandId, 'quote', `${m.name} declined`, x[2] || 'No reason given.', `#/quotes/${r.id}`);
+    const result = store.recordQuoteReply(r.id, m.id, { status: 'declined', note: x[2] || '', via: 'whatsapp' });
+    if (!result) return { reply: say(lang, 'nocode', { code: x[1] }), lang };
+    if (result.changed) store.notify(r.brandId, 'quote', `${m.name} declined`, x[2] || 'No reason given.', `#/quotes/${r.id}`);
     return { reply: say(lang, 'declined', { brand: store.getBrand(r.brandId)?.name }), lang };
   }
   x = /^(moq|lead|price)\s+([\d.,]+)(?:\s*-\s*([\d.]+))?/i.exec(t);
