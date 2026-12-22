@@ -16,7 +16,7 @@ Before UI work read and apply [animate by Emil Kowalski](.claude/skills/animate/
 See [project skill setup](docs/design-skills.md) for the upstream installer commands and full reference assets.
 
 ## Delivery
-Check status first. Use feature branches, focused commits and ordinary pushes. Preserve other developers' work and document breaking changes. Keep secrets and environment files out of Git. Run lint, type checks, regressions, production build and browser story before merging. Check shared API permissions, affected portals, console, links and repeatable seeds.
+Adnan, Mihir and Paritosh work directly on `dev`, the sole shared development branch. Reserve `main` for stable releases. Follow the [development workflow](docs/development-workflow.md) and coordinate with teammates before pulling, committing or pushing if they may be editing `dev`. Keep commits focused, preserve everyone's work, and use normal fast-forward pushes. Never force-push or reset `dev`. Keep secrets and environment files out of Git. Run lint, type checks, regressions, the production build and the browser story before publishing changes. Check shared API permissions, affected portals, console, links and repeatable seeds.
 
 Report implementation, files, portals, changed contracts and models, applied skills, tests, known limitations and coordination at feature completion.
 

@@ -9,9 +9,13 @@
 
 ## Connect locally
 
+Adnan, Mihir and Paritosh all work directly on the shared Git branch `dev`. Follow the [development workflow](development-workflow.md) and coordinate before pulling, committing or pushing when teammates may be editing the branch.
+
 Each developer signs in to Neon with their assigned organization access and selects the development branch above in **Connect**. Save the branch's PostgreSQL connection string as `DATABASE_URL` in the Git-ignored `.env` at the repository root. Use the existing database shown in Neon. Keep the connection string out of Git, client-side variables, logs and chat. Each developer can run their own Next.js process against the same branch.
 
 ```powershell
+git switch dev
+git pull --ff-only origin dev
 npm.cmd ci
 npm.cmd run dev
 ```

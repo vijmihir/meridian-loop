@@ -233,12 +233,13 @@ Before coding:
 
 During development:
 
-- Use feature branches.
+- Work directly on `dev` with Adnan, Mihir and Paritosh. Reserve `main` for stable releases.
+- Coordinate with teammates before pulling, committing or pushing when they may be editing `dev`.
 - Keep changes focused.
 - Avoid unrelated refactoring.
 - Do not overwrite other developers' changes.
 - Never commit secrets.
-- Do not force push.
+- Never force-push or reset the shared branch.
 
 Before declaring work complete:
 

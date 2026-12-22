@@ -4,7 +4,7 @@ A shared investor demo for sustainable apparel sourcing. Brands find factories a
 
 ## Run locally
 
-Use Node.js 22 or newer. Run `npm ci` then `npm run dev` and open http://localhost:3000.
+Use Node.js 22 or newer. The team works directly on `dev`. Follow the [shared development workflow](docs/development-workflow.md), then run `npm ci` and `npm run dev` and open http://localhost:3000.
 
 Set `DATABASE_URL` in the Git-ignored `.env` using the [shared Neon development branch](docs/shared-neon.md). A coordinator applies `npm run db:migrate` once before the team starts the new version. `npm run seed` runs the same idempotent migrations. Shared PostgreSQL has no reset action.
 
