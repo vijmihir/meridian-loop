@@ -9,4 +9,4 @@ npx skills@latest add emilkowalski/skills --skill animate -a claude-code --copy 
 npx skills@latest add Leonxlnx/taste-skill --skill design-taste-frontend -a claude-code --copy -y
 ```
 
-The full Taste asset catalogue stays local. It includes reference imagery and is separate from the app's licensed public images in public/editorial. Keep the visual system grounded in the shared tokens and the existing light palette. Motion uses short feedback transitions, hover-capable devices and reduced-motion overrides.
+The full Taste asset catalogue stays local. It includes reference imagery and is separate from the app's licensed public images in public/editorial. Use the [shared colour tokens](../client/src/tokens.css) for every portal and the marketplace. The Product Blueprint supplies cream surfaces, forest headings and controls, sage accents, and clay for warm status cues. Motion uses short feedback transitions, hover-capable devices and reduced-motion overrides.

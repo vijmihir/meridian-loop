@@ -11,7 +11,7 @@
 <meta property="og:image" content="/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f5f3ea">
 <!-- <link rel="canonical" href="https://[the client's domain]/"> : the domain is still to come -->
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
@@ -24,12 +24,13 @@
 <link rel="stylesheet" href="/kit/backgrounds/backgrounds.css">
 <link rel="stylesheet" href="/kit/layout/layout.css">
 <link rel="stylesheet" href="/kit/icons/icon.css">
+<link rel="stylesheet" href="./src/tokens.css">
 <style>
 :root {
-  --p-bg: #ffffff; --p-surface: #f3f3f3; --p-ink: #232323; --p-muted: #686868;
-  --p-accent: #a1ffcb; --p-accent-ink: #232323; --p-action: #232323; --p-action-ink: #ffffff;
-  --p-inv-bg: #232323; --p-inv-surface: #303030; --p-inv-ink: #ffffff; --p-inv-muted: #a4a4a4;
-  --p-inv-accent: #a1ffcb; --p-inv-accent-ink: #232323; --p-inv-action: #a1ffcb; --p-inv-action-ink: #232323;
+  --p-bg: var(--color-paper); --p-surface: var(--color-paper-2); --p-ink: var(--color-ink); --p-muted: var(--color-muted);
+  --p-accent: var(--color-sage); --p-accent-ink: var(--color-ink); --p-action: var(--color-accent); --p-action-ink: var(--color-accent-ink);
+  --p-inv-bg: var(--color-ink); --p-inv-surface: var(--color-accent); --p-inv-ink: var(--color-paper); --p-inv-muted: var(--color-rule);
+  --p-inv-accent: var(--color-sage); --p-inv-accent-ink: var(--color-ink); --p-inv-action: var(--color-sage); --p-inv-action-ink: var(--color-ink);
   --font-display: "Manrope", system-ui, sans-serif;
   --font-text: "Manrope", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -96,8 +97,7 @@
 </head>
 <body>
 <!-- type: software (an AI sourcing assistant for clothing brands and manufacturers)
-     deal: hero product (the assistant's window on the stage), palette white-mint-tiles (a white ground with a
-     mint accent: the plant-green of sustainable fibre against the white of undyed cloth), type manrope,
+     deal: hero product (the assistant's window on the stage), Product Blueprint palette, type manrope,
      nav nav-cards, close close-type, footer footer-columns, rhythm surface-pairs, buttons arrow, mark dots,
      grounds none, effect none
      moments: iris-opens on #certificates (the section turns to the surface ground as the certificates come in) -->
