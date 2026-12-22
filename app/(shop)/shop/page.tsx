@@ -1,2 +1,1 @@
-import { Catalogue } from '../../../features/shop/catalogue';
-export default function Page() { return <Catalogue home/>; }
+export { Home as default } from '../../../features/shop/home';

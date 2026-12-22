@@ -1,0 +1,37 @@
+/* The marketplace keeps the live site's look: the same white, ink and mint as the landing page and the shop.
+   Loaded by this route alone. The shared tokens in client/src/tokens.css, which the portals use, stay as they are. */
+:root:root {
+  --color-paper: #ffffff; --color-paper-2: #f3f3f3; --color-paper-3: #e6e6e6; --color-surface: #ffffff;
+  --color-ink: #232323; --color-ink-2: #3b3b3b; --color-muted: #686868; --color-rule: #e7e7e7; --color-rule-ink: #cdcdcd;
+  --color-accent: #232323; --color-accent-2: #3d3d3d; --color-accent-ink: #ffffff; --color-accent-soft: #dcffea; --color-focus: #232323;
+  --color-sage: #a1ffcb; --color-ok-ink: #11633d;
+  --color-warning: #7a4a00; --color-warning-soft: #fff1d6; --color-error: oklch(52% 0.19 27); --color-error-soft: #ffe9e4;
+  --color-scrim: oklch(14% 0.01 60 / 0.6); --color-scrim-mid: oklch(14% 0.01 60 / 0.42); --color-scrim-low: oklch(14% 0.01 60 / 0.05);
+  --color-scrim-top: oklch(14% 0.01 60 / 0.5); --color-backdrop: oklch(15% 0 0 / 0.45);
+  --shadow-float: 0 24px 60px oklch(10% 0.01 60 / 0.35); --shadow-dialog: 0 30px 80px oklch(10% 0 0 / 0.3);
+  --color-on-photo: #ffffff; --color-shadow: oklch(20% 0 0 / 0.08);
+  --color-sea: #edf3f0; --color-land: #e2e6df; --color-land-edge: #cfd5cc; --color-pin: #9a9a9a;
+}
+:root::selection, :root ::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }
+body .mark-dots { background: var(--color-sage); }
+body:has(.start-hero) .mark-dots { background: var(--color-sage); }
+:root:root button:disabled { opacity: 1; }
+
+/* Tables on white, as they were. */
+body :is(.main-page, .main-chat) :is(.compare, .cert-table, .funnel) thead { background: none; color: var(--color-ink); }
+body :is(.main-page, .main-chat) :is(.cert-table, .funnel) thead :is(th, .where), body :is(.main-page, .main-chat) .compare thead .where { color: var(--color-muted); }
+body :is(.main-page, .main-chat) :is(.compare, .cert-table, .funnel) thead :focus-visible { outline-color: var(--color-focus); }
+body :is(.main-page, .main-chat) :is(.compare, .cert-table, .funnel) tbody tr:nth-child(even) { background: none; }
+
+/* States and the message simulator. */
+body :is(.state--open, .state--requested, .kind--rfq) { background: #eef2ff; color: #2b3a8c; }
+body :is(.cert-chip--expired, .cert-chip--not-found) { color: #8a2414; }
+body .wa-phone { background: #ece5dd; }
+body .wa-head { background: #1f6b54; color: #ffffff; }
+body .wa-msg { background: #ffffff; }
+body .wa-msg.wa-me { background: #d9fdd3; }
+body .wa-err { color: #8a2414; }
+
+/* The line that says this is a demo. */
+body .legacy-demo { padding: 8px 16px; border-bottom: 1px solid var(--color-rule); background: var(--color-paper); color: var(--color-muted); font-size: 0.8125rem; text-align: center; }
+body .legacy-demo a { color: var(--color-ink); }

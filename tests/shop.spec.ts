@@ -1,14 +1,77 @@
 import { test,expect } from '@playwright/test';
-test('shopper finds Harbour Crew, inspects scoped evidence and follows a merchant referral',async({page})=>{
+const shopTab={name:'Shop',exact:true};
+test('shopper finds Harbour Crew, reads the checks, tries it on and buys on the brand’s site',async({page})=>{
   await page.goto('/');
-  await page.getByRole('link',{name:'Explore the shop'}).click();
-  await page.getByRole('link',{name:'Explore the Harbour Crew'}).click();
-  await expect(page.getByRole('heading',{name:'Harbour Crew'})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'What we checked'})).toBeVisible();
+  await page.getByRole('navigation',{name:'Main'}).getByRole('link',shopTab).click();
+  await expect(page.getByRole('heading',{level:1,name:'Everyday cotton from small brands'})).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Main'}).getByRole('link',shopTab)).toHaveAttribute('aria-current','page');
+  for(const name of ['See what was checked. And what was not.','Collections','Harbour Thread. Brand of the month.','Founder drops. Made once, in a fixed number.'])await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Shop all products'}).click();
+  await page.getByRole('searchbox',{name:'Search the shop'}).fill('crew');
+  await page.getByRole('button',{name:'Search',exact:true}).click();
+  await expect(page.getByRole('status')).toHaveText('2 products');
+  await page.getByRole('checkbox',{name:'Has a checked claim'}).check();
+  await expect(page.getByRole('status')).toHaveText('1 product');
+  await expect(page).toHaveURL(/q=crew.*checked=1/);
+  await page.getByRole('link',{name:/Harbour Crew/}).click();
+  await expect(page.getByRole('heading',{level:1,name:'Harbour Crew'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'What we checked'})).toContainText('Made in India');
   await expect(page.getByRole('heading',{name:'Dye-house assessment'})).toBeVisible();
-  await page.getByText('Try-on preview',{exact:true}).click();
-  await expect(page.getByAltText('Adult model wearing an illustrative white cotton tee')).toBeVisible();
   await page.getByRole('button',{name:'Buy on brand’s site'}).click();
-  await expect(page.getByRole('heading',{name:'Harbour Thread'})).toBeVisible();
+  await expect(page.locator('.shop-order').getByRole('alert')).toHaveText('Choose a size first.');
+  await page.getByRole('button',{name:'Try it on',exact:true}).click();
+  const tryOn=page.getByRole('region',{name:'Try it on'});
+  await tryOn.getByRole('radio',{name:/Chest 82 cm/}).check();
+  await tryOn.getByLabel('Compare with').selectOption('XL');
+  await expect(tryOn.getByRole('status')).toContainText('XL is loose.');
+  await tryOn.getByRole('button',{name:'Choose S'}).click();
+  await expect(page.getByRole('radio',{name:'S',exact:true})).toBeChecked();
+  await page.getByRole('button',{name:'Buy on brand’s site'}).click();
   await expect(page.getByText('Demo merchant handoff')).toBeVisible();
+  await expect(page.locator('dl > div',{hasText:'Size'}).getByText('S',{exact:true})).toBeVisible();
+});
+test('a business asks the brand for a bulk price, and the brand sees it',async({page})=>{
+  await page.goto('/products/harbour-crew');
+  await expect(page).toHaveURL(/\/shop\/products\/harbour-crew$/);
+  await page.getByRole('radio',{name:'My business'}).check();
+  await expect(page.getByRole('button',{name:'Buy on brand’s site'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Ask bulk price'}).click();
+  await page.getByLabel('Business name').fill('Ferry Street Cafe');
+  await page.getByLabel('Work email').fill('orders@ferry-street.example');
+  await page.getByRole('button',{name:'Send request'}).click();
+  await expect(page.getByText('Sent to Harbour Thread')).toBeVisible();
+  await page.request.post('/api/session',{data:{id:'harbour-thread'}});
+  const inbox=await (await page.request.get('/api/me/notifications')).json();
+  expect(inbox[0]).toMatchObject({kind:'bulk',title:'Ferry Street Cafe asks for a bulk price'});
+});
+test('the shop fits a phone, and bedding is checked against a mattress',async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  for(const path of ['/','/shop','/shop/products','/shop/brands','/shop/brands/meadow-and-thread','/shop/products/harbour-crew','/brands','/factories']){
+    await page.goto(path);await expect(page.getByRole('heading',{level:1})).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('link',shopTab)).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth),path).toBeLessThanOrEqual(375);
+  }
+  await page.goto('/shop/products/percale-fitted-sheet');
+  await page.getByRole('button',{name:'Check your mattress',exact:true}).click();
+  const check=page.getByRole('region',{name:'Check your mattress'});
+  await expect(check.getByRole('status')).toContainText('Queen fits.');
+  await check.getByLabel('Topper, if any').fill('10');
+  await expect(check.getByRole('status')).toContainText('Queen does not fit. The pocket is 38 cm deep. Your mattress and topper need 42 cm.');
+  await check.getByLabel('Width').fill('');
+  await expect(check.getByRole('status')).toContainText('Measurements needed');
+  await page.goto('/shop/products/studio-crew');
+  await page.getByRole('button',{name:'Try it on',exact:true}).click();
+  const tryOn=page.getByRole('region',{name:'Try it on'});
+  await tryOn.getByRole('radio',{name:'Men',exact:true}).check();
+  await tryOn.getByRole('radio',{name:/Chest 112 cm/}).check();
+  await expect(tryOn.getByRole('status')).toContainText('XL is too small.');
+  await expect(tryOn.getByRole('status')).toContainText('No listed size has room for this body.');
+});
+test('a missing product and an empty search both offer a way on',async({page})=>{
+  await page.goto('/shop/products/not-a-product');
+  await expect(page.getByRole('heading',{name:'Product not found'})).toBeVisible();
+  await page.goto('/shop/products?q=zzz&type=Bedding');
+  await expect(page.getByRole('heading',{name:'Nothing matches'})).toBeVisible();
+  await page.getByRole('button',{name:'Clear search and filters'}).click();
+  await expect(page.getByRole('status')).toHaveText('12 products');
 });

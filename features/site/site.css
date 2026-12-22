@@ -1,0 +1,76 @@
+/* The live site's colours and type, set on the kit in public/kit. The kit's sheets load after this one,
+   so a rule that has to win over the kit carries an extra class. */
+:root:root {
+  --p-bg: #ffffff; --p-surface: #f3f3f3; --p-ink: #232323; --p-muted: #686868;
+  --p-accent: #a1ffcb; --p-accent-ink: #232323; --p-action: #232323; --p-action-ink: #ffffff;
+  --p-inv-bg: #232323; --p-inv-surface: #303030; --p-inv-ink: #ffffff; --p-inv-muted: #a4a4a4;
+  --p-inv-accent: #a1ffcb; --p-inv-accent-ink: #232323; --p-inv-action: #a1ffcb; --p-inv-action-ink: #232323;
+  --font-display: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --font-text: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500; --display-tracking: -0.035em; --display-tracking-xl: -0.045em; --ly-scale: 0.97;
+}
+
+/* Header: Shop stays in sight below 1024 px, where the other tabs sit in the menu. */
+.nav .menu-card .panel { --p-h: 200px; }
+.nav .nav__shop { display: none; }
+.nav .nav__portals { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); margin-top: var(--s-6); }
+.nav .nav__portals a { font-weight: 500; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.nav .nav__portals a:hover { text-decoration-color: currentColor; }
+@media (max-width: 1023px) {
+  .nav:not(.is-open) .nav__shop { display: inline-flex; height: 44px; margin-left: auto; }
+  :root:root .nav:not(.is-open) .nav__shop ~ :is(.nav__actions, .nav__toggle) { margin-left: 0; }
+  .nav.is-open .nav__menu .nav__portals { margin-top: var(--s-2); }
+  .nav .nav__portals a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Footer: the closing screen's links on their own, for every page but the landing. */
+.footer.site-foot { padding-block: var(--s-9) var(--s-6); }
+.footer.site-foot .closing__links > .grid { row-gap: var(--s-7); }
+footer.footer .footer__legal { align-items: center; }
+.footer .footer__portals { display: flex; flex-wrap: wrap; column-gap: var(--s-5); }
+.footer .footer__portals a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.footer .footer__portals a:hover { text-decoration-color: currentColor; }
+
+/* Landing page: the app windows, as on the live page. */
+.landing .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.landing .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.landing .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+.landing .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.landing .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+@media (min-width: 1024px) and (max-width: 1279px) { .landing .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+@media (max-width: 1023px) {
+  .landing .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .landing .app > .app__pane--list { max-height: 252px; }
+  .landing .app > .app__pane--list::after { display: none; }
+  .landing .app .ui-win__side { display: none; }
+  .landing .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+  .landing .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+}
+@media (max-width: 639px) {
+  .landing .app.ui { grid-template-rows: minmax(0, 1fr); }
+  .landing .app > .app__pane--list { display: none; }
+  .landing .app > .app__pane + .app__pane { border-top: 0; }
+}
+.landing .hero--product .hero__stage:has(> .app) { background: none; border-radius: 0; overflow: visible; }
+.landing .hero__stage > .app { position: absolute; inset: 0; }
+@media (min-width: 1024px) {
+  .landing .hero--product:has(.hero__stage > .app) .hero__head { grid-template-rows: auto auto; row-gap: var(--s-5); }
+  .landing .hero--product:has(.hero__stage > .app) .hero__head > :first-child { display: contents; }
+  .landing .hero--product:has(.hero__stage > .app) .hero__head h1 { grid-column: 1 / span 7; grid-row: 1 / span 2; align-self: end; margin: 0; }
+  .landing .hero--product:has(.hero__stage > .app) .hero__head .hero__lead { grid-column: 9 / -1; grid-row: 1; align-self: end; margin: 0; max-width: none; }
+  .landing .hero--product:has(.hero__stage > .app) .hero__head > .btn-row { grid-column: 9 / -1; grid-row: 2; justify-content: flex-start; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .landing .hero--product:has(.hero__stage > .app) .hero__head h1 { grid-column: 1 / span 6; }
+  .landing .hero--product:has(.hero__stage > .app) .hero__head :is(.hero__lead, .btn-row) { grid-column: 7 / -1; }
+}
+@media (max-width: 639px) { .landing .hero--product .hero__stage:has(> .app) { aspect-ratio: auto; flex: 1 1 auto; min-height: 300px; } }
+.landing #how .panel { --p-h: 330px; }
+.landing #brands .app.ui { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-7); }
+.landing :is(#makers, #faq) .frame { min-height: 320px; }
+@media (max-width: 639px) { .landing #how .panel { --p-h: 260px; } .landing :is(#makers, #faq) .frame { aspect-ratio: 4 / 3; min-height: 0; } }
+/* A certificate's description keeps its distance from the name, and drops under it when there is no room. */
+.landing .rows__name:has(> small) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s-3); }
+.landing .rows__name > small { font-size: var(--t-small); font-weight: 400; color: var(--muted); }
+.landing #certificates .grid + p { margin-top: var(--s-5); }

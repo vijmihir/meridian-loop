@@ -16,7 +16,7 @@ Set `ANTHROPIC_API_KEY` to enable the optional legacy assistant provider. The fa
 2. In a separate browser profile, sign in at `/factory/login` as **Kaveri Organic Knits**. Accept the request and send the prefilled **US$7.60** quotation. For a second live price, sign in as **Hue Jersey Works** in another browser profile and quote.
 3. Return to the brand comparison and request a sample. It appears on the factory invitation.
 4. Sign in at `/staff/login` as the demo team. Approve, request changes to or reject the pending dye-house assessment. Visit the factory certificate page, refresh a match and open **Harbour Crew** in `/shop` to see the same evidence.
-5. Use **Buy on brand’s site** to follow the product referral. The fictional Harbour Thread walkthrough opens a labelled merchant preview. An HTTPS merchant URL can be saved through the brand-owned product API.
+5. Open the **Shop** tab on the landing page, then **Harbour Crew**. “Organic” stays hidden until the dye-house paper is approved in step 4. Use **Try it on**, switch between **Me** and **My business**, then use **Buy on brand’s site** to follow the product referral. The fictional Harbour Thread walkthrough opens a labelled merchant preview. An HTTPS merchant URL can be saved through the brand-owned product API.
 
 The original marketplace at `/app.html` retains its assistant, map, directories, inbox, legacy quotes, document upload, multilingual WhatsApp simulator and metrics. Its bookmarks and hash routes still work.
 

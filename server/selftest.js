@@ -190,6 +190,59 @@ await t('saved searches raise an alert when a new manufacturer fits', async () =
   const after = (await brandApi('GET', '/me/notifications')).body;
   assert.ok(after.length > before && after.some((n) => n.kind === 'alert' && /Hue Ramie House/.test(n.body)));
 });
+await t('the shop holds back an organic claim until every paper is checked', async () => {
+  const get = (u) => fetch(base + u).then((r) => r.json());
+  const claim = async () => (await get('/products/harbour-crew')).claims.find((c) => c.id === 'organic').status;
+  const before = await get('/products/harbour-crew');
+  assert.equal(before.claims.find((c) => c.id === 'made').status, 'checked');
+  assert.equal(await claim(), 'checking');
+  assert.doesNotMatch(before.shopper.description + before.shopper.material, /organic/i);
+  const signed = await fetch(base + '/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'team' }) });
+  const cookie = signed.headers.get('set-cookie').split(';')[0];
+  const decide = async (decision) => {
+    const row = (await fetch(base + '/staff/certificates', { headers: { cookie } }).then((r) => r.json())).find((c) => c.name === 'Dye-house assessment');
+    const r = await fetch(base + '/staff/certificates/review', { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ makerId: row.makerId, siteId: row.siteId, name: row.name, revision: row.revision, decision, note: 'Shop claim test' }) });
+    assert.equal(r.status, 200);
+  };
+  await decide('approve');
+  assert.equal(await claim(), 'checked');
+  assert.match((await get('/products/harbour-crew')).shopper.material, /organic/i);
+  await decide('reject');
+  assert.equal(await claim(), 'missing');
+  const home = await get('/shop');
+  assert.ok(home.collections.length >= 3 && home.drops.length && home.brandOfMonth.brand.name === 'Harbour Thread');
+  assert.equal(home.featured.length, 4); assert.equal(home.featured[0].slug, 'harbour-crew');
+  assert.ok(!('email' in home.brandOfMonth.brand) && !('contact' in home.brandOfMonth.brand));
+  const { ownWords } = await import('../shared/claims.js');
+  assert.equal(ownWords('Babywear in certified organic fabrics.'), ''); assert.equal(ownWords('Everyday cotton essentials.'), 'Everyday cotton essentials.'); assert.equal(ownWords(undefined), '');
+});
+await t('a bulk request reaches the brand and no factory', async () => {
+  const count = async (id) => {
+    const s = await fetch(base + '/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+    return (await fetch(base + '/me/notifications', { headers: { cookie: s.headers.get('set-cookie').split(';')[0] } }).then((r) => r.json())).filter((n) => n.kind === 'bulk').length;
+  };
+  const ask = { business: 'Ferry Street Cafe', email: 'orders@ferry-street.example', quantity: 120, size: 'M' };
+  const bad = await post('/products/harbour-crew/bulk-request', { ...ask, email: 'nope', quantity: 3 });
+  assert.equal(bad.status, 400); assert.deepEqual(bad.body.fields.sort(), ['email', 'quantity']);
+  assert.equal((await post('/products/harbour-crew/bulk-request', { ...ask, size: 'XXXL' })).status, 400);
+  assert.equal((await post('/products/harbour-crew/bulk-request', ask)).status, 200);
+  assert.equal(await count('harbour-thread'), 1); assert.equal(await count('kaveri-organic-knits'), 0);
+  assert.equal((await post('/products/harbour-crew/referral', { size: 'M' })).body.url, '/merchant-demo/harbour-crew?size=M');
+  assert.equal((await post('/products/harbour-crew/referral', { size: 'nope' })).status, 400);
+});
+await t('size guidance follows the measurements', async () => {
+  const { bodies, clothingFit, suggestSize, beddingFit, suggestBedding } = await import('../shared/fit.js');
+  const { enrichProduct } = await import('../data/shop.js');
+  const tee = enrichProduct({ slug: 'harbour-crew' }).fit, sheet = enrichProduct({ slug: 'percale-fitted-sheet' }).fit, duvet = enrichProduct({ slug: 'percale-duvet-cover' }).fit;
+  const body = bodies.find((b) => b.id === 'w2');
+  assert.equal(clothingFit(tee.sizes[1], body).ease, 6); assert.equal(suggestSize(tee, body), 'L');
+  assert.equal(clothingFit(tee.sizes[0], bodies.find((b) => b.id === 'm3')).label, 'Too small');
+  const queen = { width: 152, length: 190, depth: 28, topper: NaN };
+  assert.equal(suggestBedding(sheet, queen), 'Queen'); assert.equal(suggestBedding(duvet, queen), 'Queen');
+  assert.equal(beddingFit('fitted-sheet', sheet.sizes[2], { ...queen, topper: 10 }).status, 'outside');
+  assert.equal(beddingFit('fitted-sheet', sheet.sizes[2], { ...queen, depth: NaN }).status, 'needed');
+  assert.equal(suggestBedding(sheet, { ...queen, width: 210 }), null);
+});
 await t('WhatsApp works in the manufacturer’s language and can quote', async () => {
   assert.equal((await post('/whatsapp/inbound', { from: 'jaipur-zari-studio', text: 'REQUESTS' })).status, 401);
   const simulate = body => teamApi('POST', '/whatsapp/inbound', body);

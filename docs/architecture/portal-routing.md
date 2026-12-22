@@ -1,3 +1,3 @@
 # Navigation
-/ is the public entry point. /brands, /factories, /products and /products/[slug] provide public discovery. /shop, /shop/brands and /shop/products lead to discovery and detail views.
+/ is the public entry point. Its header has a Shop tab, and the same header sits on every public page. /shop, /shop/products, /shop/products/[slug], /shop/brands and /shop/brands/[slug] are the shop. /brands and /factories list public summaries. /products and /products/[slug] redirect into the shop, so there is one catalogue.
 /brand/login and /factory/login use the signed demo session. Their dashboards link profile, sourcing or request inbox, evidence and quotes as appropriate. /staff is the internal certificate queue. Each portal has its own navigation. /app.html preserves existing query parameters and hash routes for the marketplace.

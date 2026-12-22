@@ -8,6 +8,8 @@ const woven = { image:'/editorial/weaves.jpg', imageAlt:'Textile study of woven 
   material:'Woven cotton', sizes:['One size'], care:'Wash with similar colours and air dry.' };
 const knit = { image:'/editorial/yarn.jpg', imageAlt:'Textile study of soft yarn cones', category:'Knitwear',
   material:'Cotton knit', sizes:['S','M','L'], care:'Wash gently and dry flat.' };
+const bedding = { image:'/editorial/weaves.jpg', imageAlt:'Textile study of woven cloth rolls', category:'Bedding',
+  material:'Cotton percale', sizes:['Single','Double','Queen','King'], care:'Machine wash warm. Tumble dry low or line dry.' };
 const make = (slug, name, brandId, price, description, details, stock=30) => ({
   slug, name, brandId, price, description, stock, ...details, currency:'USD',
   shipping:'Dispatch within five working days.', returns:'Unworn items can be returned within 14 days.',
@@ -25,4 +27,7 @@ export const seedProducts = [
   make('nursery-blanket','Nursery Blanket',sprout,39,'A soft knitted blanket for cool mornings.',{...knit,sizes:['One size']}),
   make('cotton-washcloths','Cotton Washcloths',sprout,16,'A set of three small cotton cloths.',woven),
   make('cotton-cot-cover','Cotton Cot Cover',sprout,48,'A light cotton cover with bound edges.',woven),
+  // Added to an existing database by migration 003.
+  make('percale-fitted-sheet','Percale Fitted Sheet',meadow,74,'A crisp fitted sheet with elastic all the way round and a deep pocket.',bedding),
+  make('percale-duvet-cover','Percale Duvet Cover',meadow,128,'A plain duvet cover in cool, matt percale. It closes with buttons.',bedding),
 ];

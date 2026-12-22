@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { go, useApp } from './App.jsx';
 
-const KIND = { rfq: 'Quote request', quote: 'Quote', award: 'Chosen', alert: 'New match', certificate: 'Certificate' };
+const KIND = { rfq: 'Quote request', quote: 'Quote', award: 'Chosen', alert: 'New match', certificate: 'Certificate', bulk: 'Bulk price' };
 
 export default function Inbox() {
   const { user, refreshUnread } = useApp();

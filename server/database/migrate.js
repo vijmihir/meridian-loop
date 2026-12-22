@@ -4,7 +4,7 @@ import { decode, readRows, writeRows } from './records.js';
 import { makePool, storeLock } from './postgres.js';
 import { initialState } from './state.js';
 
-const migrations = ['001_relational_store.sql', '002_archive_legacy.sql'];
+const migrations = ['001_relational_store.sql', '002_archive_legacy.sql', '003_shop_bedding.sql'];
 
 export async function migrate(url, { dryRun = false } = {}) {
   const pool = makePool(url);

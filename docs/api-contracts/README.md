@@ -19,9 +19,11 @@ All paths below begin with /api. Existing paths and response shapes remain suppo
 | POST /rfqs/:id/close | Owner brand closes a request. |
 | POST /me/certificates | Factory submits metadata for a site it owns. Returns a sample certificate awaiting review. |
 | GET /staff/certificates, POST /staff/certificates/review | Team-only. Submit makerId, siteId, name, revision, decision and note. Decisions are approve, request-changes and reject. A stale revision returns 409. |
-| GET /products, GET /products/:slug | Public catalogue and live scoped evidence. |
+| GET /products, GET /products/:slug | Public catalogue and live scoped evidence. Adds fibre, features, photos, fit measurements, claims [{id,text,status,on,detail}] and shopper {material,description}. Claim status is checked, checking, brand or missing. Shopper copy omits “organic” until every linked paper is checked. The original material and description are unchanged. |
+| GET /shop | Public. Up to four featured products, then collections, brand of the month and founder drops with their products. Picks that are not in the database are left out, and so are brand contact details. |
 | PATCH /products/:slug | Listing brand can edit price, stock, description and merchantUrl. |
-| POST /products/:slug/referral | Public. Records a referral and returns the destination or labelled demo merchant URL. |
+| POST /products/:slug/bulk-request | Public, rate limited. Accepts business, email, quantity (20 or more), optional size and note. Notifies the listing brand only, never a factory. Returns 400 with fields on invalid input. |
+| POST /products/:slug/referral | Public. Optional {size}. Records a referral and returns the destination or labelled demo merchant URL. |
 
 Reuse the legacy search, chat, metrics, documents, notifications, WhatsApp and alerts endpoints. Coordinate edits to this table with all consumers and record the request/response examples in each feature's tests.
 

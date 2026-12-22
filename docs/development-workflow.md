@@ -22,4 +22,6 @@ npm ci
 npm run dev
 ```
 
+If pages keep reloading after a pull that changes the page shells, stop the server, delete `.next` and start it again.
+
 All three developers use the [team’s Neon branch](shared-neon.md) through the Git-ignored `.env`. One developer coordinates each versioned migration. Use an explicit `MERIDIAN_STATE` path for isolated file tests. `ANTHROPIC_API_KEY` is optional for the legacy assistant.

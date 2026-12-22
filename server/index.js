@@ -171,7 +171,7 @@ app.post('/api/join', writeLimit, async (req, res) => {
 mountMarket(app, { writeLimit });
 mountMatching(app);
 mountCertificates(app);
-mountProducts(app);
+mountProducts(app, { writeLimit });
 mountPreferences(app);
 
 app.post('/api/reset', async (req, res) => {

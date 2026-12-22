@@ -1,2 +1,2 @@
-import { Directory } from '../../../../features/shop/catalogue';
-export default function Page() { return <Directory kind="brands"/>; }
+export { ShopBrands as default } from '../../../../features/shop/brands';
+export const metadata = { title: 'Shop by brand' };

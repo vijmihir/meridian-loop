@@ -1,2 +1,2 @@
-import { Catalogue } from '../../../../features/shop/catalogue';
-export default function Page() { return <Catalogue />; }
+export { Catalogue as default } from '../../../../features/shop/catalogue';
+export const metadata = { title: 'All products' };

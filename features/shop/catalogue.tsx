@@ -1,91 +1,74 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Suspense, startTransition, useEffect, useOptimistic, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
-import type { Product } from '../../shared/product';
-import { api } from '../../shared/http';
-import { evidenceLabels } from '../../shared/evidence';
-import './shop.css';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import type { Product, ShopHome } from '../../shared/product';
+import { Tiles, Waiting, plural, swap, useResource } from './parts';
 
-type Company = {id:string;name:string;city:string;country:string;about:string;sells?:string;makes?:string};
-function useResource<T>(path:string,interval?:number): { value?: T; error?: string } {
-  const [result,setResult]=useState<{path:string;value?:T;error?:string}>();
-  useEffect(()=>{
-    let active=true;
-    const load=()=>api<T>(path).then(value=>{if(active)setResult({path,value});}).catch((e:Error)=>{if(active)setResult({path,error:e.message});});
-    void load(); window.addEventListener('focus',load);
-    const timer=interval?setInterval(()=>{if(document.visibilityState==='visible')void load();},interval):undefined;
-    return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',load);};
-  },[path,interval]);
-  return result?.path===path ? result : {};
+const bands: [string, string, (n: number) => boolean][] = [['', 'Any price', () => true], ['under-25', 'Under US$25', n => n < 25], ['25-50', 'US$25 to US$50', n => n >= 25 && n <= 50], ['over-50', 'Over US$50', n => n > 50]];
+const sorts: [string, string][] = [['', 'Default'], ['low', 'Price, low to high'], ['high', 'Price, high to low'], ['name', 'Name']];
+
+const Chip = ({ children, ...input }: { children: ReactNode; type: 'radio' | 'checkbox'; name?: string; checked: boolean; onChange: () => void }) => <label className="shop-chip"><input {...input} /><span>{children}</span></label>;
+
+export function Catalogue() {
+  return <Suspense fallback={<section className="wrap shop-listing"><h1>All products</h1><Waiting count={8} /></section>}><Listing /></Suspense>;
 }
-function Loading({error}:{error?:string}) {return <p role={error?'alert':'status'}>{error||'Loading collection…'}</p>;}
-export function Cards({products}:{products:Product[]}) {
-  return <div className="catalog-cards">{products.map(p=><Link className="catalog-card" href={'/shop/products/'+p.slug} key={p.slug}>
-    <img loading="lazy" src={p.image} alt={p.imageAlt}/><div><small>{p.brandName}</small><h3>{p.name}</h3><span>US${p.price.toFixed(2)}</span></div>
-  </Link>)}</div>;
-}
-export function Catalogue({home=false,brandId}:{home?:boolean;brandId?:string}) {
-  const {value:products,error}=useResource<Product[]>('/products');
-  const [query,setQuery]=useState(''), [category,setCategory]=useState(''), [inStock,setInStock]=useState(false);
-  if (!products) return <Loading error={error}/>;
-  const list=products.filter(p=>!brandId||p.brandId===brandId);
-  const visible=list.filter(p=>(p.name+' '+p.material+' '+p.brandName).toLowerCase().includes(query.toLowerCase()) && (!category||p.category===category) && (!inStock||p.stock>0));
-  const first=list[0];
-  return <section className="shop-editorial">
-    {home&&first&&<div className="shop-feature"><img src={first.image} alt={first.imageAlt}/><div><span>{first.brandName} · {first.brandCountry}</span>
-      <h1>Everyday cotton,<br/>from Kowloon.</h1><p>{first.description}</p><Link className="button" href={'/shop/products/'+first.slug}>Explore the {first.name}</Link><small className="muted">Illustrative garment photograph</small></div></div>}
-    {home||brandId?<h2>The collection</h2>:<h1>Shop products</h1>}
-    <div className="catalog-filter"><label>Search products<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, brand or material"/></label>
-    <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{Array.from(new Set(list.map(p=>p.category))).map(c=><option key={c}>{c}</option>)}</select></label>
-    <label className="catalog-check"><input type="checkbox" checked={inStock} onChange={e=>setInStock(e.target.checked)}/> In stock</label></div>
-    {visible.length?<Cards products={visible}/>:<p>No products match these filters.</p>}
-    <Credits/>
+function Listing() {
+  const { value: products, error, retry } = useResource<Product[]>('/products');
+  const { value: home } = useResource<ShopHome>('/shop');
+  const address = useSearchParams()?.toString() || '', [query, setQuery] = useOptimistic(address), params = new URLSearchParams(query), router = useRouter(), path = usePathname() || '';
+  const get = (k: string) => params.get(k) || '';
+  const set = (changes: Record<string, string>) => {
+    const next = new URLSearchParams(query);
+    for (const [k, v] of Object.entries(changes)) { if (v) next.set(k, v); else next.delete(k); }
+    // The control answers at once; the address follows.
+    startTransition(() => { setQuery(next.toString()); router.replace(path + (next.size ? '?' + next : ''), { scroll: false }); });
+  };
+  const collection = home?.collections.find(c => c.slug === get('collection')), title = collection?.title || (get('q') ? 'Results for “' + get('q') + '”' : 'All products');
+  if (!products || (get('collection') && !home)) return <section className="wrap shop-listing"><h1>{title}</h1><Waiting error={error} retry={retry} count={8} /></section>;
+
+  const list = collection?.products || products, types = [...new Set(list.map(p => p.category))];
+  const features = [...new Set(list.flatMap(p => p.features))].sort(), chosen = get('features').split(',').filter(f => features.includes(f));
+  const words = get('q').toLowerCase().split(/\s+/).filter(Boolean), band = bands.find(b => b[0] === get('price')) || bands[0];
+  const shown = list.filter(p => {
+    const text = [p.name, p.brandName, p.category, p.shopper.material, p.shopper.description, ...p.features].join(' ').toLowerCase();
+    return words.every(w => text.includes(w) || text.includes(w.replace(/s$/, ''))) && (!get('type') || p.category === get('type')) && band[2](p.price)
+      && (!get('stock') || p.stock > 0) && (!get('checked') || p.claims.some(c => c.status === 'checked')) && chosen.every(f => p.features.includes(f));
+  });
+  if (get('sort') === 'low') shown.sort((a, b) => a.price - b.price);
+  if (get('sort') === 'high') shown.sort((a, b) => b.price - a.price);
+  if (get('sort') === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
+  const active = ['type', 'price', 'stock', 'checked'].some(k => get(k)) || chosen.length > 0;
+  const clear = () => swap(() => set({ q: '', type: '', price: '', stock: '', checked: '', features: '' }), '.shop-types input');
+
+  return <section className="wrap shop-listing">
+    <header><h1>{title}</h1>{collection && <p className="t-lead">{collection.note}</p>}{(collection || get('q')) && <p><Link className="link" href="/shop/products">See all products</Link></p>}</header>
+    <div className="shop-tools">
+      <fieldset className="shop-types"><legend className="shop-sr">Type</legend>{['', ...types].map(t => <Chip key={t} type="radio" name="type" checked={get('type') === t} onChange={() => set({ type: t })}>{t || 'All'}</Chip>)}</fieldset>
+      <div className="shop-filters">
+        <label className="shop-select"><span className="shop-sr">Price</span><select value={band[0]} onChange={e => set({ price: e.target.value })}>{bands.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <Popover label={'Features' + (chosen.length ? ' (' + chosen.length + ')' : '')}>{features.map(f => <label key={f}><input type="checkbox" checked={chosen.includes(f)} onChange={e => set({ features: (e.target.checked ? [...chosen, f] : chosen.filter(x => x !== f)).join(',') })} />{f}</label>)}</Popover>
+        <Chip type="checkbox" checked={!!get('stock')} onChange={() => set({ stock: get('stock') ? '' : '1' })}>In stock</Chip>
+        <Chip type="checkbox" checked={!!get('checked')} onChange={() => set({ checked: get('checked') ? '' : '1' })}>Has a checked claim</Chip>
+        {active && <button type="button" className="shop-text" onClick={clear}>Clear filters</button>}
+      </div>
+      <div className="shop-count"><p role="status">{plural(shown.length, 'product')}</p>
+        <label className="shop-select"><span>Sort</span><select value={get('sort')} onChange={e => set({ sort: e.target.value })}>{sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label></div>
+    </div>
+    {shown.length ? <Tiles products={shown} heading="h2" sizes="(max-width:767px) 50vw, (max-width:1279px) 33vw, 25vw" />
+      : <div className="shop-note"><h2>Nothing matches</h2><p>Try fewer filters or a shorter search.</p><button type="button" className="btn btn--primary" onClick={clear}>Clear search and filters</button></div>}
+    <p className="shop-fine">Brands cannot pay for a better place in the shop.</p>
   </section>;
 }
-export function Directory({kind}:{kind:'brands'|'factories'}) {
-  const {value,error}=useResource<Company[]>(kind==='brands'?'/brands':'/manufacturers');
-  const [q,setQ]=useState('');
-  if(!value)return <Loading error={error}/>;
-  const list=value.filter(b=>(b.name+' '+b.country+' '+(b.sells||b.makes||'')).toLowerCase().includes(q.toLowerCase()));
-  return <section className="shop-editorial"><h1>{kind==='brands'?'Brand directory':'Factory directory'}</h1>
-    <label>Find {kind}<input value={q} onChange={e=>setQ(e.target.value)} placeholder="Name, location or speciality"/></label>
-    <div className="catalog-directory">{list.map(b=><Link key={b.id} href={kind==='brands'?'/shop/brands/'+b.id:'/app.html#/m/'+b.id}>
-      <div><small>{b.city}, {b.country}</small><h2>{b.name}</h2></div><p>{b.sells||b.makes}</p></Link>)}</div>
-    {!list.length&&<p>No companies match your search.</p>}</section>;
+
+// A native disclosure that also closes on Escape or a click elsewhere.
+function Popover({ label, children }: { label: string; children: ReactNode }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const away = (e: Event) => { const d = box.current; if (d?.open && !(e.target instanceof Node && d.contains(e.target))) d.open = false; };
+    const key = (e: KeyboardEvent) => { const d = box.current; if (e.key === 'Escape' && d?.open) { d.open = false; d.querySelector('summary')?.focus(); } };
+    document.addEventListener('pointerdown', away); document.addEventListener('focusin', away); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('focusin', away); document.removeEventListener('keydown', key); };
+  }, []);
+  return <details className="shop-pop" ref={box}><summary>{label}</summary><div>{children}</div></details>;
 }
-export function BrandStory({slug}:{slug:string}) {
-  const {value:b,error}=useResource<Company>('/brands/'+encodeURIComponent(slug));
-  if(!b)return <Loading error={error}/>;
-  return <article className="shop-editorial"><small>{b.city}, {b.country}</small><h1>{b.name}</h1><p>{b.about}</p><Catalogue brandId={b.id}/></article>;
-}
-export function ProductPage({slug}:{slug:string}) {
-  const {value:p,error}=useResource<Product>('/products/'+encodeURIComponent(slug),5000);
-  const [business,setBusiness]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
-  if(!p)return <Loading error={error}/>;
-  async function handoff() {
-    setBusy(true);setMessage('');
-    try {const {url}=await api<{url:string}>('/products/'+slug+'/referral',{method:'POST'});window.location.assign(url);}
-    catch(e){setMessage((e as Error).message);setBusy(false);}
-  }
-  return <article className="shop-editorial">
-    <Link href="/shop/products">← Product collection</Link>
-    <div className="catalog-detail"><figure><img src={p.image} alt={p.imageAlt}/><figcaption>Illustrative {p.category==='T-shirts'?'garment photograph':'material study'} · demo collection</figcaption></figure>
-    <div><Link href={'/shop/brands/'+p.brandId}>{p.brandName}</Link><h1>{p.name}</h1><p className="catalog-price">US${p.price.toFixed(2)}</p><p>{p.description}</p>
-    <dl><dt>Material</dt><dd>{p.material}</dd><dt>Available sizes</dt><dd>{p.sizes.join(' · ')}</dd><dt>Availability</dt><dd>{p.stock?'In stock':'Sold out'}</dd></dl>
-    <fieldset className="buyer-choice"><legend>Buying for</legend><label><input type="radio" name="buyer" checked={!business} onChange={()=>setBusiness(false)}/> Me</label><label><input type="radio" name="buyer" checked={business} onChange={()=>setBusiness(true)}/> My business</label></fieldset>
-    {business?<><Link className="button" href={'/shop/brands/'+p.brandId}>View brand for bulk enquiries</Link><small>Bulk pricing is arranged directly with the brand.</small></>:<>
-    <button type="button" disabled={busy||!p.stock} onClick={handoff}>{busy?'Opening…':'Buy on brand’s site'}</button>{!p.merchantUrl&&<small>Demo merchant preview. No orders or payments are taken.</small>}</>}
-    {message&&<p role="alert">{message}</p>}</div></div>
-    <section className="catalog-evidence"><h2>What we checked</h2><p>Sample evidence linked to this product’s manufacturing site. All reviews shown here are fictional.</p>
-      {!p.evidence.length&&<p>No site evidence is linked to this product.</p>}
-      {p.evidence.map(e=><div className="evidence-entry" key={e.siteId+e.name}><div><h3>{e.name}</h3><p>{e.factoryName} · {e.siteName}</p></div><div><strong>{evidenceLabels[e.status as keyof typeof evidenceLabels]||'Missing'}</strong><p>{e.scope}</p>{e.checkedOn&&<small>Review date {e.checkedOn.slice(0,10)} · </small>}<small>Valid until {e.validUntil||'unspecified'}</small></div></div>)}</section>
-    {p.category==='T-shirts'&&<details className="catalog-fold"><summary>Try-on preview</summary><img src="/editorial/crew.jpg" alt="Adult model wearing an illustrative white cotton tee" width={300}/><p>Pre-made styling photograph on an adult model. Fit varies by garment and size.</p></details>}
-    <details className="catalog-fold"><summary>Care, shipping and returns</summary><p>{p.care} {p.shipping} {p.returns}</p></details><Credits/></article>;
-}
-export function MerchantDemo({slug}:{slug:string}) {
-  const {value:p,error}=useResource<Product>('/products/'+encodeURIComponent(slug));
-  if(!p)return <Loading error={error}/>;
-  return <section className="shop-editorial"><small>Demo merchant handoff</small><h1>{p.brandName}</h1><h2>{p.name}</h2><p>US${p.price.toFixed(2)} · {p.material}</p>
-  <p>In a live listing, this referral opens the brand’s own checkout. This fictional merchant accepts no payments.</p><Link className="button" href={'/shop/products/'+slug}>Return to the product</Link></section>;
-}
-export function Credits(){return <details className="catalog-credits"><summary>Photograph credits</summary><p>Illustrative photographs from Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/File:White_simple_T-shirt_made_by_COQ_manufacture.jpg">White tee by COQ Brand</a>, <a href="https://commons.wikimedia.org/wiki/File:Worsted_rug_yarn_on_cones.jpg">yarn by Emilymaayy</a>, <a href="https://commons.wikimedia.org/wiki/File:Cloth-roll.jpg">cloth by Samanthafara</a>. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></details>;}

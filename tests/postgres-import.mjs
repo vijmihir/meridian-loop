@@ -20,9 +20,9 @@ try {
   legacy.quotes[0] = { ...legacy.quotes[0], revisions: [legacy.quotes[0]], sampleRequestedAt: '2027-01-02T00:00:00Z' };
   await db.query('CREATE TABLE meridian_state (id int PRIMARY KEY, version bigint NOT NULL, data jsonb NOT NULL)');
   await db.query('INSERT INTO meridian_state VALUES (1,9,$1)', [JSON.stringify(legacy)]);
-  assert.equal((await migrate(url,{dryRun:true})).length,2);
+  assert.equal((await migrate(url,{dryRun:true})).length,3);
   assert.equal((await db.query("SELECT to_regclass('public.meridian_companies') AS table_name")).rows[0].table_name,null);
-  assert.equal((await migrate(url)).length,2);
+  assert.equal((await migrate(url)).length,3);
   assert.deepEqual(await migrate(url),[]);
   const original=(await db.query('SELECT data, version FROM meridian_state')).rows[0];
   assert.deepEqual(original.data,legacy);
