@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "animate": {
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "computedHash": "5aaabe90aed10d2d3b0863e55aa97771454848e14ec9b6963923332facb06f5f",
+      "installMode": "copy",
+      "skillPath": "skills/animate/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "installMode": "copy",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

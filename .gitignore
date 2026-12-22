@@ -7,3 +7,16 @@ data/state.json
 .taste-skill/gate/
 client/.taste-skill/
 .taste-skill/gate-blocks.json
+.taste-skill/start/
+.taste-skill/look/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+.env.*
+!.env.example
+data/state.json.*
+# Downloaded reference catalog for the project-level Taste skill.
+.claude/skills/design-taste-frontend/assets/
+.neon

@@ -1,0 +1,6 @@
+# Shared records
+Company ids retain their original values. Harbour Thread is harbour-thread. The walkthrough uses kaveri-organic-knits (Factory A), hue-jersey-works (B) and coimbatore-knit-house (C). Facility ids and certificate siteId establish scope. Product evidence references the applicable factory/site/certificate and resolves its current review status on read. Factory capability, prices and trade terms are read from the company record.
+
+RFQ.id and brandId identify the shared request. makerIds identify invitees. Each invitation has one quote slot identified by rfqId:makerId. Keep the requested/quoted/declined and RFQ open/awarded/closed vocabulary for old records. Responses and sample requests attach to those records. File and PostgreSQL persistence support the same JSON representation. Existing edits overlay seeded profiles; migrations should preserve joined companies, activity, existing IDs and quotes.
+
+PostgreSQL serializes commands using a transaction lock and reloads the current row before applying each change. Local writers lock the file before reading, then replace it atomically. The API sends success only after the write commits. Quote slots, their history, invitation notifications and request status changes commit together.
