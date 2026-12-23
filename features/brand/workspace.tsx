@@ -4,13 +4,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api } from '../../shared/http';
+import { api, message, write } from '../../shared/http';
 import type { Quote, Rfq, RfqDetail } from '../../shared/marketplace';
-import { getMe, getPublishedProducts, getRequests, message, useLoad, write } from './data';
+import { getMe, getPublishedProducts, getRequests } from './data';
 import type { Company, Item } from './data';
-import { BrandHeading, BrandLoadState } from './workspace-ui';
-
-const dates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+import { DeskHeading, DeskLoadState, formatDate, place, useLoad } from '../../components/desk';
 
 async function getProducts() {
   const [me, items] = await Promise.all([getMe(), getPublishedProducts()]);
@@ -19,26 +17,26 @@ async function getProducts() {
 
 function RequestList({ items, quotes }: { items: Rfq[]; quotes: boolean }) {
   const base = quotes ? '/brand/quotes/' : '/brand/requests/';
-  return <section className="brand-panel" aria-labelledby="brand-request-list">
-    <header className="brand-panel-head"><h2 id="brand-request-list">{quotes ? 'Requests with quotations' : 'All sourcing requests'}</h2><span>{items.length}</span></header>
-    {items.length > 0 ? <ul className="brand-list">
+  return <section className="desk-panel" aria-labelledby="brand-request-list">
+    <header className="desk-panel-head"><h2 id="brand-request-list">{quotes ? 'Requests with quotations' : 'All sourcing requests'}</h2><span>{items.length}</span></header>
+    {items.length > 0 ? <ul className="desk-list">
       {items.map(request => <li key={request.id}>
-        <Link className="brand-record" href={base + encodeURIComponent(request.id)}>
-          <span className="brand-record-title">
+        <Link className="desk-record" href={base + encodeURIComponent(request.id)}>
+          <span className="desk-record-title">
             <strong>{request.title}</strong>
             <small>{request.quantity.toLocaleString('en-GB')} units · {request.target}</small>
           </span>
-          <span className="brand-record-replies">
+          <span className="desk-record-replies">
             <strong>{request.counts.quoted} {request.counts.quoted === 1 ? 'quotation' : 'quotations'}</strong>
             <small>{request.counts.invited} {request.counts.invited === 1 ? 'invitation' : 'invitations'}</small>
           </span>
-          <span className="brand-record-status">
-            <span className="brand-status" data-state={request.status}>{request.status}</span>
-            <time dateTime={request.createdAt}>{dates.format(new Date(request.createdAt))}</time>
+          <span className="desk-record-status">
+            <span className="desk-status" data-state={request.status}>{request.status}</span>
+            <time dateTime={request.createdAt}>{formatDate(request.createdAt)}</time>
           </span>
         </Link>
       </li>)}
-    </ul> : <div className="brand-empty">
+    </ul> : <div className="desk-empty">
       <strong>{quotes ? 'No quotations yet' : 'No sourcing requests yet'}</strong>
       <p>{quotes ? 'Factory quotations will appear here when a factory replies.' : 'Start a brief and send it to eligible factories to see your requests here.'}</p>
     </div>}
@@ -47,14 +45,14 @@ function RequestList({ items, quotes }: { items: Rfq[]; quotes: boolean }) {
 
 export function Profile() {
   const { value, error, refresh } = useLoad(getMe);
-  return <section className="brand-work">
-    <BrandHeading title="Brand profile" description="Manage your brand story, product range and main contact." />
-    {(error || !value) && <BrandLoadState error={error} refresh={refresh} loading="Loading your brand profile…" />}
-    {value && <div className="brand-profile-grid">
-      <aside className="brand-panel brand-identity" aria-label="Brand identity">
-        <span className="brand-monogram" aria-hidden="true">{Array.from(value.company.name.trim())[0]}</span>
+  return <section className="desk-work">
+    <DeskHeading title="Brand profile" description="Manage your brand story, product range and main contact." />
+    {(error || !value) && <DeskLoadState error={error} refresh={refresh} loading="Loading your brand profile…" />}
+    {value && <div className="desk-profile-grid">
+      <aside className="desk-panel desk-identity" aria-label="Brand identity">
+        <span className="desk-monogram" aria-hidden="true">{Array.from(value.company.name.trim())[0]}</span>
         <h2>{value.company.name}</h2>
-        <p>{[...new Set([value.company.city, value.company.country].filter(Boolean))].join(', ')}</p>
+        <p>{place(value.company)}</p>
       </aside>
       <ProfileForm key={value.company.id} company={value.company} />
     </div>}
@@ -79,28 +77,28 @@ function ProfileForm({ company }: { company: Company }) {
     finally { setBusy(false); }
   }
 
-  return <form onSubmit={submit} className="brand-panel">
-    <header className="brand-panel-head"><h2>Profile details</h2></header>
-    <div className="brand-panel-body brand-form">
+  return <form onSubmit={submit} className="desk-panel">
+    <header className="desk-panel-head"><h2>Profile details</h2></header>
+    <div className="desk-panel-body desk-form">
       <label>Brand story<textarea name="about" required defaultValue={company.about} maxLength={800} /></label>
       <label>Product range<input name="sells" defaultValue={company.sells} required maxLength={200} /></label>
       <label>Contact person<input name="contact" required defaultValue={company.contact} maxLength={80} /></label>
     </div>
-    <div className="brand-panel-foot brand-actions">
-      <button className="brand-primary" disabled={busy}>{busy ? 'Saving profile…' : 'Save profile'}</button>
-      {error ? <p className="brand-error" role="alert">{error}</p> : <p className="brand-feedback" role="status">{notice}</p>}
+    <div className="desk-panel-foot desk-actions">
+      <button className="desk-primary" disabled={busy}>{busy ? 'Saving profile…' : 'Save profile'}</button>
+      {error ? <p className="desk-error" role="alert">{error}</p> : <p className="desk-feedback" role="status">{notice}</p>}
     </div>
   </form>;
 }
 
 export function Products() {
   const { value, error, refresh } = useLoad(getProducts);
-  return <section className="brand-work">
-    <BrandHeading title="My products" description="Update the retail price and stock shown in the shop." />
-    {(error || !value) && <BrandLoadState error={error} refresh={refresh} loading="Loading your products…" />}
+  return <section className="desk-work">
+    <DeskHeading title="My products" description="Update the retail price and stock shown in the shop." />
+    {(error || !value) && <DeskLoadState error={error} refresh={refresh} loading="Loading your products…" />}
     {value && (value.length > 0
       ? <div className="brand-product-grid">{value.map(item => <ProductForm key={item.slug} item={item} refresh={refresh} />)}</div>
-      : <div className="brand-panel brand-empty"><strong>No published products</strong><p>Your published listings will appear here.</p></div>)}
+      : <div className="desk-panel desk-empty"><strong>No published products</strong><p>Your published listings will appear here.</p></div>)}
   </section>;
 }
 
@@ -123,8 +121,8 @@ function ProductForm({ item, refresh }: { item: Item; refresh: () => void }) {
     finally { setBusy(false); }
   }
 
-  return <article className="brand-panel">
-    <header className="brand-panel-body brand-product-head">
+  return <article className="desk-panel">
+    <header className="desk-panel-body brand-product-head">
       {item.image && <div className="brand-product-image">
         <Image src={item.image} alt={item.imageAlt ?? ''} fill sizes="72px" unoptimized />
       </div>}
@@ -135,13 +133,13 @@ function ProductForm({ item, refresh }: { item: Item; refresh: () => void }) {
       </div>
     </header>
     <form onSubmit={save}>
-      <div className="brand-panel-body brand-form brand-form-pair">
+      <div className="desk-panel-body desk-form desk-form-pair">
         <label>Retail price (US$)<input name="price" type="number" min=".01" step=".01" required defaultValue={item.price} /></label>
         <label>Available stock<input type="number" name="stock" min="0" step="1" required defaultValue={item.stock} /></label>
       </div>
-      <div className="brand-panel-foot brand-actions">
-        <button className="brand-primary" disabled={busy}>{busy ? 'Saving product…' : 'Save product'}</button>
-        {error ? <p className="brand-error" role="alert">{error}</p> : <p className="brand-feedback" role="status">{notice}</p>}
+      <div className="desk-panel-foot desk-actions">
+        <button className="desk-primary" disabled={busy}>{busy ? 'Saving product…' : 'Save product'}</button>
+        {error ? <p className="desk-error" role="alert">{error}</p> : <p className="desk-feedback" role="status">{notice}</p>}
       </div>
     </form>
   </article>;
@@ -154,11 +152,11 @@ export function Requests({ id, quotes }: { id?: string; quotes: boolean }) {
 function Collection({ quotes }: { quotes: boolean }) {
   const { value, error, refresh } = useLoad(getRequests, 5000);
   const title = quotes ? 'Quotations' : 'Sourcing requests';
-  return <section className="brand-work">
-    <BrandHeading title={title} description={quotes ? 'Review factory responses and compare commercial terms.' : 'Track invitations, supplier replies and request status.'}>
-      <Link href="/brand/find-factory" className="brand-primary">Find a factory</Link>
-    </BrandHeading>
-    {(error || !value) && <BrandLoadState error={error} refresh={refresh} loading={'Loading ' + title.toLowerCase() + '…'} />}
+  return <section className="desk-work">
+    <DeskHeading title={title} description={quotes ? 'Review factory responses and compare commercial terms.' : 'Track invitations, supplier replies and request status.'}>
+      <Link href="/brand/find-factory" className="desk-primary">Find a factory</Link>
+    </DeskHeading>
+    {(error || !value) && <DeskLoadState error={error} refresh={refresh} loading={'Loading ' + title.toLowerCase() + '…'} />}
     {value && <RequestList quotes={quotes} items={quotes ? value.filter(request => request.counts.quoted) : value} />}
   </section>;
 }
@@ -199,19 +197,19 @@ function Comparison({ id, quotes }: { id: string; quotes: boolean }) {
     finally { setBusy(false); }
   }
 
-  return <section className="brand-work">
-    <BrandHeading title={value?.title ?? 'Request details'} description={value?.detail} back={back} />
-    {(error || !value) && <BrandLoadState error={error} refresh={refresh} loading="Loading request details…" />}
+  return <section className="desk-work">
+    <DeskHeading title={value?.title ?? 'Request details'} description={value?.detail} back={back} />
+    {(error || !value) && <DeskLoadState error={error} refresh={refresh} loading="Loading request details…" />}
     {value && <>
-      <dl className="brand-panel brand-summary">
-        <div><dt>Status</dt><dd><span className="brand-status" data-state={value.status}>{value.status}</span></dd></div>
+      <dl className="desk-panel desk-summary">
+        <div><dt>Status</dt><dd><span className="desk-status" data-state={value.status}>{value.status}</span></dd></div>
         <div><dt>Quantity</dt><dd>{value.quantity.toLocaleString('en-GB')} units</dd></div>
         <div><dt>Price target</dt><dd>{value.target}</dd></div>
         {value.deadline && <div><dt>Reply by</dt><dd><time dateTime={value.deadline}>{value.deadline}</time></dd></div>}
       </dl>
-      <section className="brand-panel" aria-labelledby="brand-quote-comparison">
-        <header className="brand-panel-head"><h2 id="brand-quote-comparison">Compare quotations</h2><span>{value.counts.quoted} received</span></header>
-        {value.quotes.length > 0 ? <div className="brand-table" tabIndex={0} role="region" aria-label="Factory quotation terms">
+      <section className="desk-panel" aria-labelledby="brand-quote-comparison">
+        <header className="desk-panel-head"><h2 id="brand-quote-comparison">Compare quotations</h2><span>{value.counts.quoted} received</span></header>
+        {value.quotes.length > 0 ? <div className="desk-table" tabIndex={0} role="region" aria-label="Factory quotation terms">
           <table>
             <thead><tr><th scope="col">Terms</th>{value.quotes.map(quote => <th scope="col" key={quote.id}>{name(quote.makerId)}</th>)}</tr></thead>
             <tbody>
@@ -220,15 +218,15 @@ function Comparison({ id, quotes }: { id: string; quotes: boolean }) {
               </tr>)}
               <tr><th scope="row">Sample</th>{value.quotes.map(quote => <td key={quote.id}>
                 {quote.sampleRequestedAt ? 'Sample requested' : quote.status === 'quoted' && value.status === 'open'
-                  ? <button className="brand-secondary" disabled={busy} aria-label={'Request sample from ' + name(quote.makerId)} onClick={() => action('sample', { makerId: quote.makerId })}>Request sample</button> : '—'}
+                  ? <button className="desk-secondary" disabled={busy} aria-label={'Request sample from ' + name(quote.makerId)} onClick={() => action('sample', { makerId: quote.makerId })}>Request sample</button> : '—'}
               </td>)}</tr>
             </tbody>
           </table>
-        </div> : <div className="brand-empty"><p>No supplier responses are available for this request yet.</p></div>}
-        <div className="brand-panel-foot brand-actions">
-          <button className="brand-secondary" onClick={refresh}>Refresh quotations</button>
-          {value.status === 'open' && <button className="brand-secondary" disabled={busy} onClick={() => action('close', {})}>Close request</button>}
-          {actionError ? <p className="brand-error" role="alert">{actionError}</p> : <p className="brand-feedback" role="status">{notice}</p>}
+        </div> : <div className="desk-empty"><p>No supplier responses are available for this request yet.</p></div>}
+        <div className="desk-panel-foot desk-actions">
+          <button className="desk-secondary" onClick={refresh}>Refresh quotations</button>
+          {value.status === 'open' && <button className="desk-secondary" disabled={busy} onClick={() => action('close', {})}>Close request</button>}
+          {actionError ? <p className="desk-error" role="alert">{actionError}</p> : <p className="desk-feedback" role="status">{notice}</p>}
         </div>
       </section>
     </>}

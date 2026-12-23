@@ -1,9 +1,8 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { api } from '../../shared/http';
+import { api, message as msg, write } from '../../shared/http';
 import { evidenceLabels } from '../../shared/evidence';
 import type { QueueEntry } from './types';
-import { body, msg } from './workspace';
 
 export function StaffReview() {
   const [rows,setRows] = useState<QueueEntry[]|null>(null), [error,setError] = useState(''), [notice,setNotice] = useState('');
@@ -15,7 +14,7 @@ export function StaffReview() {
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     setBusy(true); setError(''); setNotice('');
     try {
-      await api('/staff/certificates/review',body({...fields, makerId:c.makerId, siteId:c.siteId, name:c.name, revision:c.revision}));
+      await write('/staff/certificates/review',{...fields, makerId:c.makerId, siteId:c.siteId, name:c.name, revision:c.revision});
       await refresh(); setNotice('Decision saved for '+c.name+'.');
     } catch(err) {setError(msg(err)); await refresh().catch(()=>{});} finally {setBusy(false);}
   }

@@ -7,10 +7,10 @@ import type { FormEvent, ReactNode } from 'react';
 import { api } from '../shared/http';
 
 const spaces = {
-  brand: { title: 'Brand workspace', role: 'brand', start: '/brand/dashboard', nav: [['Dashboard','/brand/dashboard'],['Find a factory','/brand/find-factory'],['Requests','/brand/requests'],['Quotes','/brand/quotes'],['Products','/brand/products'],['Profile','/brand/profile']] },
-  factory: { title: 'Factory workspace', role: 'maker', start: '/factory/dashboard', nav: [['Dashboard','/factory/dashboard'],['Requests','/factory/requests'],['Quotes','/factory/quotes'],['Sites','/factory/sites'],['Certificates','/factory/certificates'],['Profile','/factory/profile']] },
-  staff: { title: 'Staff workspace', role: 'team', start: '/staff', nav: [['Certificate review','/staff']] },
-  shop: { title: 'The shop', role: null, start: '/shop', nav: [['Discover','/shop'],['Brands','/shop/brands'],['Products','/shop/products']] },
+  brand: { title: 'Brand workspace', role: 'brand', desk: true, start: '/brand/dashboard', nav: [['Dashboard','/brand/dashboard'],['Find a factory','/brand/find-factory'],['Requests','/brand/requests'],['Quotes','/brand/quotes'],['Products','/brand/products'],['Profile','/brand/profile']] },
+  factory: { title: 'Factory workspace', role: 'maker', desk: true, start: '/factory/dashboard', nav: [['Dashboard','/factory/dashboard'],['Requests','/factory/requests'],['Quotes','/factory/quotes'],['Sites','/factory/sites'],['Certificates','/factory/certificates'],['Profile','/factory/profile']] },
+  staff: { title: 'Staff workspace', role: 'team', desk: false, start: '/staff', nav: [['Certificate review','/staff']] },
+  shop: { title: 'The shop', role: null, desk: false, start: '/shop', nav: [['Discover','/shop'],['Brands','/shop/brands'],['Products','/shop/products']] },
 } as const;
 type Area = keyof typeof spaces;
 type PrivateArea = Exclude<Area, 'shop'>;
@@ -41,7 +41,7 @@ export function PortalShell({ area, children }: { area: Area; children: ReactNod
     try { await api('/session',{ method:'DELETE' }); setSession({user:null}); router.replace('/' + area + '/login'); }
     catch(err) { setError((err as Error).message); }
   }
-  return <div className={'portal portal-' + area}><a className="skip" href="#workspace">Skip to content</a>
+  return <div className={'portal portal-' + area + (space.desk ? ' portal-desk' : '')}><a className="skip" href="#workspace">Skip to content</a>
     <header className="portal-top"><Link className="portal-brand" href="/">Meridian Loop</Link><span>{space.title}</span>
       {session?.user?.role===space.role && session?.user && <button className="text-button" onClick={signOut}>Sign out</button>}
     </header>

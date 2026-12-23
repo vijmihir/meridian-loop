@@ -1,38 +1,12 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import type { Rfq } from '../../shared/marketplace';
-import { api } from '../../shared/http';
-import { getMe, getPublishedProducts, getRequests, useLoad } from './data';
-import styles from './dashboard.module.css';
-
-type SourcingNotification = {
-  id: string;
-  kind: string;
-  title: string;
-  body: string;
-  at: string;
-  link?: string;
-};
+import { DateLabel, DeskIcon, DeskIdentity, deskStyles as styles, getNotifications, rfqIdFromLink, useLoad } from '../../components/desk';
+import type { DeskNotification } from '../../components/desk';
+import { getMe, getPublishedProducts, getRequests } from './data';
 
 const briefPath = '/brand/find-factory';
-const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const getNotifications = () => api<SourcingNotification[]>('/me/notifications');
-const iconPaths = {
-  request: 'M8 3h6l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2Zm6 0v5h4m-8 4h4m-4 4h4',
-  quote: 'M20 11.5a6.5 6.5 0 0 1-6.5 6.5H9l-4 3v-4a6.5 6.5 0 0 1 4.5-12H14a6 6 0 0 1 6 6.5ZM9 10h6m-6 4h4',
-  product: 'm12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9m-4-15.75 8 4.5',
-  activity: 'M3 12h4l3-7 4 14 3-7h4',
-} as const;
-
-function DashboardIcon({ name }: { name: keyof typeof iconPaths }) {
-  return <span className={styles.icon} aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d={iconPaths[name]} />
-    </svg>
-  </span>;
-}
 
 function requestPath(id: string, area: 'requests' | 'quotes' = 'requests') {
   return `/brand/${area}/${encodeURIComponent(id)}`;
@@ -52,7 +26,7 @@ async function loadDashboard() {
   };
 }
 
-function recentActivity(requests: Rfq[], notifications: SourcingNotification[]) {
+function recentActivity(requests: Rfq[], notifications: DeskNotification[]) {
   const requestIds = new Set(requests.map(request => request.id));
   const activity = requests.map(request => ({
     key: `request-${request.id}`, title: 'Sourcing request sent', detail: request.title,
@@ -61,7 +35,7 @@ function recentActivity(requests: Rfq[], notifications: SourcingNotification[]) 
 
   for (const entry of notifications) {
     if (entry.kind !== 'rfq' && entry.kind !== 'quote') continue;
-    const id = entry.link?.match(/^#\/quotes\/([^/]+)$/)?.[1];
+    const id = rfqIdFromLink(entry.link);
     if (!id || !requestIds.has(id)) continue;
     activity.push({
       key: `notification-${entry.id}`, title: entry.title, detail: entry.body,
@@ -70,10 +44,6 @@ function recentActivity(requests: Rfq[], notifications: SourcingNotification[]) 
   }
 
   return activity.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
-}
-
-function DateLabel({ value }: { value: string }) {
-  return <time dateTime={value}>{date.format(new Date(value))}</time>;
 }
 
 function RequestRow({ request }: { request: Rfq }) {
@@ -118,26 +88,14 @@ export function Dashboard() {
     </div>}
 
     {value && <>
-      <section className={styles.workspace} aria-label="Brand identity">
-        <div className={styles.workspaceIdentity}>
-          <span className={styles.monogram} aria-hidden="true">{value.brand.name.trim().charAt(0)}</span>
-          <div className={styles.workspaceDetails}>
-            <h2>{value.brand.name}</h2>
-            <p>{[...new Set([value.brand.city, value.brand.country].filter(Boolean))].join(', ')}</p>
-          </div>
-        </div>
-        <Link className={styles.textLink} href="/brand/profile">Brand profile <span aria-hidden="true">↗</span></Link>
-        <figure className={styles.photo}>
-          <Image src="/editorial/weaves.jpg" alt="Layers of striped and checked woven cloth"
-            fill sizes="208px" unoptimized />
-          <figcaption><a href="https://commons.wikimedia.org/wiki/File:Cloth-roll.jpg">Samanthafara</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption>
-        </figure>
-      </section>
+      <DeskIdentity company={value.brand} label="Brand identity" profile={{ href: '/brand/profile', label: 'Brand profile' }}
+        photo={{ src: '/editorial/weaves.jpg', alt: 'Layers of striped and checked woven cloth', position: '51% 56%',
+          credit: <><a href="https://commons.wikimedia.org/wiki/File:Cloth-roll.jpg">Samanthafara</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></> }} />
 
       <ul className={styles.metrics} aria-label="Sourcing overview">
         {value.metrics.map(({ label, count, href, icon }) => <li key={href}>
           <Link href={href}>
-            <DashboardIcon name={icon} />
+            <DeskIcon name={icon} />
             <span className={styles.metricValue}>
               <span>{label}</span>
               <strong>{count.toLocaleString('en-GB')}</strong>
@@ -149,7 +107,7 @@ export function Dashboard() {
       <div className={styles.records}>
         <section className={styles.panel} aria-labelledby="brand-recent-requests">
           <div className={styles.sectionHead}>
-            <DashboardIcon name="request" />
+            <DeskIcon name="request" />
             <h2 id="brand-recent-requests">Recent sourcing requests</h2>
             <Link className={styles.textLink} href="/brand/requests">View all <span aria-hidden="true">↗</span></Link>
           </div>
@@ -163,7 +121,7 @@ export function Dashboard() {
 
         <section className={styles.panel} aria-labelledby="brand-recent-activity">
           <div className={styles.sectionHead}>
-            <DashboardIcon name="activity" />
+            <DeskIcon name="activity" />
             <h2 id="brand-recent-activity">Recent sourcing activity</h2>
           </div>
           {notifications.error && <div className={styles.empty}>

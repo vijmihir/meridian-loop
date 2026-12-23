@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api } from '../../shared/http';
+import { api, message, write } from '../../shared/http';
 import type { Match, Requirements, Rfq } from '../../shared/marketplace';
-import { message, readDraft, saveDraft, useLoad, write } from './data';
+import { readDraft, saveDraft } from './data';
 import type { Draft } from './data';
-import { BrandHeading, BrandLoadState } from './workspace-ui';
+import { DeskHeading, DeskLoadState, useLoad } from '../../components/desk';
 
 const example = 'I need 500 organic cotton T-shirts, under US$8 per unit, within 10 weeks.';
 const labels = {
@@ -58,35 +58,35 @@ export function Finder() {
     setRequirements({ ...requirements, [field]: next });
   }
 
-  return <section className="brand-work">
-    <BrandHeading title="Find a factory" description="Describe the garment, order size and delivery window. Confirm the extracted details before matching." />
+  return <section className="desk-work">
+    <DeskHeading title="Find a factory" description="Describe the garment, order size and delivery window. Confirm the extracted details before matching." />
     <form onSubmit={submit} className="brand-flow">
-      <section className="brand-panel" aria-labelledby="brand-sourcing-brief">
-        <header className="brand-panel-head"><h2 id="brand-sourcing-brief"><label htmlFor="brief">Sourcing brief</label></h2></header>
-        <div className="brand-panel-body brand-form">
+      <section className="desk-panel" aria-labelledby="brand-sourcing-brief">
+        <header className="desk-panel-head"><h2 id="brand-sourcing-brief"><label htmlFor="brief">Sourcing brief</label></h2></header>
+        <div className="desk-panel-body desk-form">
           <textarea id="brief" required disabled={busy} maxLength={600} value={text} onChange={e => { setText(e.target.value); setRequirements(null); }} />
         </div>
       </section>
-      {requirements && <section className="brand-panel" aria-labelledby="brand-requirements">
-        <header className="brand-panel-head"><h2 id="brand-requirements" ref={requirementsHeading} tabIndex={-1}>Confirm requirements</h2></header>
-        <div className="brand-panel-body brand-flow">
-          <p className="brand-muted">Must-haves exclude factories that cannot meet them.</p>
-          <div className="brand-form brand-form-grid">{(Object.keys(labels) as Field[]).map(field => <div className="brand-criteria-field" key={field}>
+      {requirements && <section className="desk-panel" aria-labelledby="brand-requirements">
+        <header className="desk-panel-head"><h2 id="brand-requirements" ref={requirementsHeading} tabIndex={-1}>Confirm requirements</h2></header>
+        <div className="desk-panel-body brand-flow">
+          <p className="desk-muted">Must-haves exclude factories that cannot meet them.</p>
+          <div className="desk-form desk-form-grid">{(Object.keys(labels) as Field[]).map(field => <div className="brand-criteria-field" key={field}>
             <label htmlFor={'req-' + field}>{labels[field]}</label>
             <input id={'req-' + field} required={field === 'product' || field === 'quantity' || requirements.must.includes(field)}
               disabled={busy} type={numberFields.includes(field) ? 'number' : 'text'} step={field === 'price' ? '0.01' : undefined}
               min={field === 'price' ? '0.01' : '1'} value={field === 'certifications' ? requirements.certifications.join(', ') : requirements[field] ?? ''}
               onChange={e => change(field, e.target.value)} />
-            <label className="brand-check"><input type="checkbox" aria-label={labels[field] + ' must-have'} disabled={busy || field === 'product'}
+            <label className="desk-check"><input type="checkbox" aria-label={labels[field] + ' must-have'} disabled={busy || field === 'product'}
               checked={field === 'product' || requirements.must.includes(field)} onChange={e => setRequirements({
                 ...requirements, must: e.target.checked ? [...requirements.must, field] : requirements.must.filter(item => item !== field),
               })} />Must-have</label>
           </div>)}</div>
         </div>
       </section>}
-      <div className="brand-actions">
-        <button className="brand-primary" disabled={busy}>{busy ? 'Working…' : requirements ? 'Find matching factories' : 'Extract requirements'}</button>
-        {error && <p className="brand-error" role="alert">{error}</p>}
+      <div className="desk-actions">
+        <button className="desk-primary" disabled={busy}>{busy ? 'Working…' : requirements ? 'Find matching factories' : 'Extract requirements'}</button>
+        {error && <p className="desk-error" role="alert">{error}</p>}
       </div>
     </form>
   </section>;
@@ -135,11 +135,11 @@ export function Results({ compare = false }: { compare?: boolean }) {
   const draft = selection ?? value?.draft;
   const title = compare ? 'Compare factories' : 'Factory matches';
 
-  if (!value || !draft) return <section className="brand-work">
-    <BrandHeading title={title} />
+  if (!value || !draft) return <section className="desk-work">
+    <DeskHeading title={title} />
     {error || !value
-      ? <BrandLoadState error={error} refresh={refresh} loading="Loading factory matches…" />
-      : <div className="brand-panel brand-empty"><strong>No confirmed sourcing brief</strong><p>Confirm a brief to see eligible factories.</p><Link className="brand-primary" href="/brand/find-factory">Create a brief</Link></div>}
+      ? <DeskLoadState error={error} refresh={refresh} loading="Loading factory matches…" />
+      : <div className="desk-panel desk-empty"><strong>No confirmed sourcing brief</strong><p>Confirm a brief to see eligible factories.</p><Link className="desk-primary" href="/brand/find-factory">Create a brief</Link></div>}
   </section>;
 
   const selectedIds = draft.selected;
@@ -175,42 +175,42 @@ export function Results({ compare = false }: { compare?: boolean }) {
     finally { setPending(null); }
   }
 
-  return <section className="brand-work">
-    <BrandHeading title={title} description={draft.text} back={compare ? { href: '/brand/matches', label: 'Edit shortlist' } : undefined}>
-      <Link className="brand-secondary" href="/brand/find-factory">Start another brief</Link>
-    </BrandHeading>
-    {error && <BrandLoadState error={error} refresh={refresh} />}
+  return <section className="desk-work">
+    <DeskHeading title={title} description={draft.text} back={compare ? { href: '/brand/matches', label: 'Edit shortlist' } : undefined}>
+      <Link className="desk-secondary" href="/brand/find-factory">Start another brief</Link>
+    </DeskHeading>
+    {error && <DeskLoadState error={error} refresh={refresh} />}
     <div className="brand-match-layout">
       <div className="brand-flow">
-        {compare ? <section className="brand-panel" aria-labelledby="brand-factory-comparison">
-          <header className="brand-panel-head"><h2 id="brand-factory-comparison">Factory criteria</h2><span>{selected.length} selected</span></header>
-          {selected.length > 0 ? <div className="brand-table" tabIndex={0} role="region" aria-label="Factory comparison criteria">
+        {compare ? <section className="desk-panel" aria-labelledby="brand-factory-comparison">
+          <header className="desk-panel-head"><h2 id="brand-factory-comparison">Factory criteria</h2><span>{selected.length} selected</span></header>
+          {selected.length > 0 ? <div className="desk-table" tabIndex={0} role="region" aria-label="Factory comparison criteria">
             <table><thead><tr><th scope="col">Criteria</th>{selected.map(match => <th scope="col" key={match.id}><Link href={'/brand/factories/' + match.id}>{match.name}</Link></th>)}</tr></thead>
               <tbody>{compareRows(selected).map(([label, ...cells]) => <tr key={label}><th scope="row">{label}</th>{cells.map((cell, i) => <td key={i}>{cell}</td>)}</tr>)}</tbody>
             </table>
-          </div> : <div className="brand-empty"><p>Select factories from your matching results to compare them.</p></div>}
+          </div> : <div className="desk-empty"><p>Select factories from your matching results to compare them.</p></div>}
         </section> : <>
           <p className="brand-results-summary"><strong>{value.matches.length} eligible {value.matches.length === 1 ? 'factory' : 'factories'}</strong><span>Scores use current capability and sample evidence.</span></p>
-          {value.matches.length === 0 && <div className="brand-panel brand-empty"><strong>No eligible factories</strong><p>Review the must-haves or adjust the price and delivery window to broaden your search.</p></div>}
-          {value.matches.map(match => <article className="brand-panel" key={match.id}>
-            <header className="brand-panel-head"><h2><Link href={'/brand/factories/' + match.id}>{match.name}</Link></h2><strong className="brand-score">{match.score}/100</strong></header>
-            <div className="brand-panel-body brand-flow">
+          {value.matches.length === 0 && <div className="desk-panel desk-empty"><strong>No eligible factories</strong><p>Review the must-haves or adjust the price and delivery window to broaden your search.</p></div>}
+          {value.matches.map(match => <article className="desk-panel" key={match.id}>
+            <header className="desk-panel-head"><h2><Link href={'/brand/factories/' + match.id}>{match.name}</Link></h2><strong className="brand-score">{match.score}/100</strong></header>
+            <div className="desk-panel-body brand-flow">
               <p>{match.city}, {match.country} · Minimum {match.moq.toLocaleString('en-GB')} pieces · {match.leadTimeDays} production days</p>
               {match.gaps.length > 0 && <p className="brand-evidence-gap"><strong>Gaps</strong> {match.gaps.join(' · ')}</p>}
               <Breakdown match={match} />
             </div>
-            <div className="brand-panel-foot"><label className="brand-check"><input type="checkbox" checked={selectedIds.includes(match.id)}
+            <div className="desk-panel-foot"><label className="desk-check"><input type="checkbox" checked={selectedIds.includes(match.id)}
               disabled={pending !== null} onChange={() => select(match.id)} aria-label={'Select ' + match.name} /> Select for request</label></div>
           </article>)}
         </>}
       </div>
-      <aside className="brand-panel brand-shortlist" aria-labelledby="brand-shortlist">
-        <header className="brand-panel-head"><h2 id="brand-shortlist">Shortlist</h2><span>{selected.length} selected</span></header>
-        <div className="brand-panel-body brand-flow">
+      <aside className="desk-panel brand-shortlist" aria-labelledby="brand-shortlist">
+        <header className="desk-panel-head"><h2 id="brand-shortlist">Shortlist</h2><span>{selected.length} selected</span></header>
+        <div className="desk-panel-body brand-flow">
           {selected.length > 0 ? <ul className="brand-shortlist-items">{selected.map(match => <li key={match.id}>{match.name}</li>)}</ul> : <p>Select factories to compare or invite to quote.</p>}
-          {!compare && (pending ? <p role="status">{pending === 'shortlist' ? 'Saving shortlist…' : 'Sending request…'}</p> : <Link className="brand-secondary" href="/brand/compare">Compare selected factories ({selected.length})</Link>)}
-          <button className="brand-primary" disabled={!selected.length || pending !== null} onClick={() => send(draft)}>Send RFQ to selected factories</button>
-          {notice && <p className="brand-error" role="alert">{notice}</p>}
+          {!compare && (pending ? <p role="status">{pending === 'shortlist' ? 'Saving shortlist…' : 'Sending request…'}</p> : <Link className="desk-secondary" href="/brand/compare">Compare selected factories ({selected.length})</Link>)}
+          <button className="desk-primary" disabled={!selected.length || pending !== null} onClick={() => send(draft)}>Send RFQ to selected factories</button>
+          {notice && <p className="desk-error" role="alert">{notice}</p>}
         </div>
       </aside>
     </div>
@@ -231,14 +231,14 @@ export function FactoryProfile({ id }: { id: string }) {
   const { value, error, refresh } = useLoad(load);
   const today = new Date().toISOString().slice(0, 10);
 
-  return <section className="brand-work">
-    <BrandHeading title={value?.factory.name ?? 'Factory profile'} description={value && `${value.factory.city}, ${value.factory.country}`} back={{ href: '/brand/matches', label: 'Factory matches' }} />
-    {(error || !value) && <BrandLoadState error={error} refresh={refresh} loading="Loading factory profile…" />}
+  return <section className="desk-work">
+    <DeskHeading title={value?.factory.name ?? 'Factory profile'} description={value && `${value.factory.city}, ${value.factory.country}`} back={{ href: '/brand/matches', label: 'Factory matches' }} />
+    {(error || !value) && <DeskLoadState error={error} refresh={refresh} loading="Loading factory profile…" />}
     {value && <>
       <div className="brand-factory-grid">
-        <section className="brand-panel" aria-labelledby="brand-capabilities">
-          <header className="brand-panel-head"><h2 id="brand-capabilities">Production capabilities</h2></header>
-          <div className="brand-panel-body brand-flow">
+        <section className="desk-panel" aria-labelledby="brand-capabilities">
+          <header className="desk-panel-head"><h2 id="brand-capabilities">Production capabilities</h2></header>
+          <div className="desk-panel-body brand-flow">
             <p>{value.factory.about}</p>
             <dl className="brand-factory-facts">
               <div><dt>Products</dt><dd>{value.factory.makes}</dd></div>
@@ -251,18 +251,18 @@ export function FactoryProfile({ id }: { id: string }) {
             </dl>
           </div>
         </section>
-        {value.match && <section className="brand-panel" aria-labelledby="brand-factory-score">
-          <header className="brand-panel-head"><h2 id="brand-factory-score">Match score</h2><strong className="brand-score">{value.match.score}/100</strong></header>
-          <div className="brand-panel-body"><Breakdown match={value.match} /></div>
+        {value.match && <section className="desk-panel" aria-labelledby="brand-factory-score">
+          <header className="desk-panel-head"><h2 id="brand-factory-score">Match score</h2><strong className="brand-score">{value.match.score}/100</strong></header>
+          <div className="desk-panel-body"><Breakdown match={value.match} /></div>
         </section>}
       </div>
-      <section className="brand-panel" aria-labelledby="brand-factory-evidence">
-        <header className="brand-panel-head"><h2 id="brand-factory-evidence">Demo certificate evidence</h2></header>
-        {value.factory.certifications.length > 0 ? <ul className="brand-list">{value.factory.certifications.map((certificate, i) => <li className="brand-certificate" key={certificate.name + i}>
+      <section className="desk-panel" aria-labelledby="brand-factory-evidence">
+        <header className="desk-panel-head"><h2 id="brand-factory-evidence">Demo certificate evidence</h2></header>
+        {value.factory.certifications.length > 0 ? <ul className="desk-list">{value.factory.certifications.map((certificate, i) => <li className="brand-certificate" key={certificate.name + i}>
           <strong>{certificate.name}</strong>
           <p>{certificate.scope || certificate.issuer} · {certificate.validUntil && certificate.validUntil < today ? 'expired' : certificate.check?.status || 'self-reported'}</p>
           <small>{[certificate.validUntil && `Valid until ${certificate.validUntil}`, certificate.check?.on && `Reviewed ${certificate.check.on}`].filter(Boolean).join(' · ')}</small>
-        </li>)}</ul> : <div className="brand-empty"><p>No certificate on file.</p></div>}
+        </li>)}</ul> : <div className="desk-empty"><p>No certificate on file.</p></div>}
       </section>
     </>}
   </section>;

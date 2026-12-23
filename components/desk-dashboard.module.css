@@ -125,7 +125,7 @@
   background: #e7dfd4;
 }
 
-.photo img { object-fit: cover; object-position: 51% 56%; filter: saturate(.7); }
+.photo img { object-fit: cover; filter: saturate(.7); }
 
 .photo figcaption {
   position: relative;
