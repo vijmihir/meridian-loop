@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Finder, Results, FactoryProfile } from '../../../../../features/brand/sourcing';
-import { Dashboard, Profile, Products, Requests } from '../../../../../features/brand/workspace';
+import { Dashboard } from '../../../../../features/brand/dashboard';
+import { Profile, Products, Requests } from '../../../../../features/brand/workspace';
 export default async function BrandPage({params}:{params:Promise<{section:string[]}>}){
   const {section} = await params;
   const [page,id]=section;

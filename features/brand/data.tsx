@@ -1,12 +1,15 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
 import { api } from '../../shared/http';
-import type { Requirements } from '../../shared/marketplace';
+import type { Requirements, Rfq } from '../../shared/marketplace';
 
 export const write = <T,>(path: string, body: unknown, method='POST') => api<T>(path, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
 export const message = (err: unknown) => err instanceof Error ? err.message : 'Please try again.';
 export type Company = {id:string; name:string; about:string; contact:string; sells:string; city:string; country:string};
+export type Item = {slug:string; brandId:string; name:string; price:number; stock:number; material:string; image?:string; imageAlt?:string};
+export const getMe = () => api<{company:Company}>('/me');
+export const getRequests = () => api<Rfq[]>('/rfqs');
+export const getPublishedProducts = () => api<Item[]>('/products');
 export type Draft = {text:string; requirements:Requirements; selected:string[]; submissionId:string; revision:string|null};
 export async function readDraft():Promise<Draft|null>{
   const draft = await api<Draft|null>('/me/sourcing-draft');
@@ -40,7 +43,4 @@ export function useLoad<T>(load:()=>Promise<T>, interval?:number){
     return ()=>{live=false;clearInterval(timer);window.removeEventListener('focus',refresh);};
   },[load,revision,interval]);
   return {value,error,setValue,refresh:()=>bump(n=>n+1)};
-}
-export function State({error,children}:{error:string;children?:ReactNode}){
-  return error ? <p role="alert" className="notice">{error}</p> : children ? <>{children}</> : <p role="status">Loading…</p>;
 }

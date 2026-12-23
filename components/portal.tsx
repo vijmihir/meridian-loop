@@ -20,6 +20,9 @@ type Accounts = { brands: Account[]; makers: Account[]; team: Account };
 
 export function PortalShell({ area, children }: { area: Area; children: ReactNode }) {
   const route = usePathname() || '';
+  const activeRoute = area === 'brand' && /^\/brand\/(matches|compare|factories)(\/|$)/.test(route)
+    ? '/brand/find-factory'
+    : route;
   const router = useRouter();
   const space = spaces[area];
   const [session,setSession] = useState<Session>();
@@ -43,7 +46,7 @@ export function PortalShell({ area, children }: { area: Area; children: ReactNod
       {session?.user?.role===space.role && session?.user && <button className="text-button" onClick={signOut}>Sign out</button>}
     </header>
     <div className="portal-body"><nav className="portal-nav" aria-label={space.title}>{space.nav.map(([label,href]) =>
-      <Link key={href} href={href} aria-current={route===href || (href!==space.start && route.startsWith(href+'/'))?'page':undefined}>{label}</Link>)}</nav>
+      <Link key={href} href={href} aria-current={activeRoute===href || (href!==space.start && activeRoute.startsWith(href+'/'))?'page':undefined}>{label}</Link>)}</nav>
       <main id="workspace" tabIndex={-1}>
         {error && <p className="notice" role="alert">{error}</p>}
         {area === 'shop' || session?.user?.role === space.role ? children : !error && <p role="status">Opening {space.title.toLowerCase()}…</p>}
