@@ -2,13 +2,13 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import type { FormEvent } from 'react';
-import { api, message, write } from '../../shared/http';
-import type { Quote, Rfq, RfqDetail } from '../../shared/marketplace';
-import { getMe, getPublishedProducts, getRequests } from './data';
+import { api, write } from '../../shared/http';
+import type { Rfq, RfqDetail } from '../../shared/marketplace';
+import { getMe, getPublishedProducts } from './data';
 import type { Company, Item } from './data';
-import { DeskHeading, DeskLoadState, formatDate, place, useLoad } from '../../components/desk';
+import { DeskFeedback, DeskHeading, DeskLoadState, DeskProfileCard, formatDate, getRequests, quoteRows, useAction, useLoad } from '../../components/desk';
 
 async function getProducts() {
   const [me, items] = await Promise.all([getMe(), getPublishedProducts()]);
@@ -49,32 +49,19 @@ export function Profile() {
     <DeskHeading title="Brand profile" description="Manage your brand story, product range and main contact." />
     {(error || !value) && <DeskLoadState error={error} refresh={refresh} loading="Loading your brand profile…" />}
     {value && <div className="desk-profile-grid">
-      <aside className="desk-panel desk-identity" aria-label="Brand identity">
-        <span className="desk-monogram" aria-hidden="true">{Array.from(value.company.name.trim())[0]}</span>
-        <h2>{value.company.name}</h2>
-        <p>{place(value.company)}</p>
-      </aside>
+      <DeskProfileCard company={value.company} label="Brand identity" />
       <ProfileForm key={value.company.id} company={value.company} />
     </div>}
   </section>;
 }
 
 function ProfileForm({ company }: { company: Company }) {
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, notice, error, run } = useAction();
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
-    setBusy(true);
-    setNotice('');
-    setError('');
-    try {
-      await write('/me/profile', data, 'PATCH');
-      setNotice('Profile saved.');
-    } catch (err) { setError(message(err)); }
-    finally { setBusy(false); }
+    void run(() => write('/me/profile', data, 'PATCH'), 'Profile saved.');
   }
 
   return <form onSubmit={submit} className="desk-panel">
@@ -86,7 +73,7 @@ function ProfileForm({ company }: { company: Company }) {
     </div>
     <div className="desk-panel-foot desk-actions">
       <button className="desk-primary" disabled={busy}>{busy ? 'Saving profile…' : 'Save profile'}</button>
-      {error ? <p className="desk-error" role="alert">{error}</p> : <p className="desk-feedback" role="status">{notice}</p>}
+      <DeskFeedback notice={notice} error={error} />
     </div>
   </form>;
 }
@@ -103,22 +90,15 @@ export function Products() {
 }
 
 function ProductForm({ item, refresh }: { item: Item; refresh: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
+  const { busy, notice, error, run } = useAction();
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    setBusy(true);
-    setNotice('');
-    setError('');
-    try {
+    void run(async () => {
       await write('/products/' + encodeURIComponent(item.slug), { price: Number(data.get('price')), stock: Number(data.get('stock')) }, 'PATCH');
-      setNotice('Product updated.');
       refresh();
-    } catch (err) { setError(message(err)); }
-    finally { setBusy(false); }
+    }, 'Product updated.');
   }
 
   return <article className="desk-panel">
@@ -139,7 +119,7 @@ function ProductForm({ item, refresh }: { item: Item; refresh: () => void }) {
       </div>
       <div className="desk-panel-foot desk-actions">
         <button className="desk-primary" disabled={busy}>{busy ? 'Saving product…' : 'Save product'}</button>
-        {error ? <p className="desk-error" role="alert">{error}</p> : <p className="desk-feedback" role="status">{notice}</p>}
+        <DeskFeedback notice={notice} error={error} />
       </div>
     </form>
   </article>;
@@ -161,40 +141,16 @@ function Collection({ quotes }: { quotes: boolean }) {
   </section>;
 }
 
-const dollars = (value?: number) => typeof value === 'number' ? 'US$' + value.toFixed(2) : '—';
-const quoteRows: [string, (quote: Quote) => string][] = [
-  ['Response', quote => quote.status],
-  ['Unit price', quote => dollars(quote.unitPrice)],
-  ['Minimum order', quote => quote.moq ? quote.moq + ' pieces' : '—'],
-  ['Production time', quote => quote.leadTimeDays ? quote.leadTimeDays + ' days' : '—'],
-  ['Sample cost', quote => dollars(quote.sampleCost)],
-  ['Sample time', quote => quote.sampleDays ? quote.sampleDays + ' days' : '—'],
-  ['Trade terms', quote => quote.incoterm || '—'],
-  ['Valid until', quote => quote.validUntil || '—'],
-  ['Factory note', quote => quote.note || '—'],
-  ['Quotation version', quote => quote.status === 'quoted' ? String(1 + (quote.revisions?.length || 0)) : '—'],
-];
-
 function Comparison({ id, quotes }: { id: string; quotes: boolean }) {
   const resource = '/rfqs/' + encodeURIComponent(id);
   const load = useCallback(() => api<RfqDetail>(resource), [resource]);
   const { value, error, refresh } = useLoad(load, 5000);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [actionError, setActionError] = useState('');
+  const { busy, notice, error: actionError, run } = useAction();
   const back = quotes ? { href: '/brand/quotes', label: 'All quotations' } : { href: '/brand/requests', label: 'All requests' };
   const name = (makerId: string) => value?.makers.find(maker => maker.id === makerId)?.name || makerId;
 
-  async function action(path: 'sample' | 'close', body: unknown) {
-    setBusy(true);
-    setNotice('');
-    setActionError('');
-    try {
-      await write(resource + '/' + path, body);
-      refresh();
-      setNotice(path === 'sample' ? 'Sample requested.' : 'Request closed.');
-    } catch (err) { setActionError(message(err)); }
-    finally { setBusy(false); }
+  function action(path: 'sample' | 'close', body: unknown) {
+    void run(async () => { await write(resource + '/' + path, body); refresh(); }, path === 'sample' ? 'Sample requested.' : 'Request closed.');
   }
 
   return <section className="desk-work">
@@ -226,7 +182,7 @@ function Comparison({ id, quotes }: { id: string; quotes: boolean }) {
         <div className="desk-panel-foot desk-actions">
           <button className="desk-secondary" onClick={refresh}>Refresh quotations</button>
           {value.status === 'open' && <button className="desk-secondary" disabled={busy} onClick={() => action('close', {})}>Close request</button>}
-          {actionError ? <p className="desk-error" role="alert">{actionError}</p> : <p className="desk-feedback" role="status">{notice}</p>}
+          <DeskFeedback notice={notice} error={actionError} />
         </div>
       </section>
     </>}

@@ -5,10 +5,11 @@ export interface Certificate {
   siteId?: string; name: string; scope?: string; issuer: string; validUntil?: string;
   check?: Check; history?: {check?: Check; issuer: string; validUntil?: string}[];
 }
+export type Site = {id: string; name: string; processes: string[]};
 export interface FactoryRecord {
   id: string; name: string; city: string; country: string; about: string; makes: string; materials: string[];
   processes: string[]; moq: number; capacityPerMonth: number; leadTimeDays: number; sampleDays: number; sampleCost: number;
-  priceRange: {from: number; to: number; unit: string}; sites?: {id: string; name: string; processes: string[]}[];
+  priceRange: {from: number; to: number; unit: string}; incoterms: string[]; sites?: Site[];
   certifications: Certificate[];
 }
 export type { Rfq as Invitation } from '../../shared/marketplace';

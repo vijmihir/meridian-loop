@@ -240,7 +240,7 @@ export function FactoryProfile({ id }: { id: string }) {
           <header className="desk-panel-head"><h2 id="brand-capabilities">Production capabilities</h2></header>
           <div className="desk-panel-body brand-flow">
             <p>{value.factory.about}</p>
-            <dl className="brand-factory-facts">
+            <dl className="desk-facts">
               <div><dt>Products</dt><dd>{value.factory.makes}</dd></div>
               <div><dt>Materials</dt><dd>{value.factory.materials.join(', ')}</dd></div>
               <div><dt>Processes</dt><dd>{value.factory.processes.join(', ')}</dd></div>

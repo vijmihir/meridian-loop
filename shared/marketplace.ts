@@ -12,5 +12,6 @@ export type Rfq = {
   makerIds: string[]; createdAt: string; deadline?: string; requirements?: Requirements;
   counts: { invited: number; quoted: number; declined: number; waiting: number };
   brand: { id: string; name: string }; myQuote?: Quote;
+  awardedTo?: string | null; materials?: string[]; certifications?: string[];
 };
 export type RfqDetail = Rfq & { makers: { id: string; name: string }[]; quotes: Quote[] };

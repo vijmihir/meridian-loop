@@ -1,11 +1,10 @@
 'use client';
 import { api, write } from '../../shared/http';
-import type { Requirements, Rfq } from '../../shared/marketplace';
+import type { Requirements } from '../../shared/marketplace';
 
 export type Company = {id:string; name:string; about:string; contact:string; sells:string; city:string; country:string};
 export type Item = {slug:string; brandId:string; name:string; price:number; stock:number; material:string; image?:string; imageAlt?:string};
 export const getMe = () => api<{company:Company}>('/me');
-export const getRequests = () => api<Rfq[]>('/rfqs');
 export const getPublishedProducts = () => api<Item[]>('/products');
 export type Draft = {text:string; requirements:Requirements; selected:string[]; submissionId:string; revision:string|null};
 export async function readDraft():Promise<Draft|null>{

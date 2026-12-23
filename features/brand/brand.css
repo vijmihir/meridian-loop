@@ -1,27 +1,11 @@
 /* Brand workspace: navigation icons and sourcing, matching and product styles. Shared desk styles are in components/desk.css. */
 
-.portal.portal-brand .portal-nav > a[href='/brand/dashboard'] {
-  --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E");
-}
-
 .portal.portal-brand .portal-nav > a[href='/brand/find-factory'] {
   --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-width='1.7'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E");
 }
 
-.portal.portal-brand .portal-nav > a[href='/brand/requests'] {
-  --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-width='1.7'%3E%3Crect x='6' y='3' width='12' height='18' rx='2'/%3E%3Cpath d='M9 9h6m-6 4h6m-6 4h4'/%3E%3C/svg%3E");
-}
-
-.portal.portal-brand .portal-nav > a[href='/brand/quotes'] {
-  --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'%3E%3Cpath d='M20 11.5a6.5 6.5 0 0 1-6.5 6.5H9l-4 3v-4a6.5 6.5 0 0 1 4.5-12H14a6 6 0 0 1 6 6.5ZM9 10h6m-6 4h4'/%3E%3C/svg%3E");
-}
-
 .portal.portal-brand .portal-nav > a[href='/brand/products'] {
   --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linejoin='round' stroke-width='1.7'%3E%3Cpath d='m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9m-4-15.75 8 4.5'/%3E%3C/svg%3E");
-}
-
-.portal.portal-brand .portal-nav > a[href='/brand/profile'] {
-  --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-width='1.7'%3E%3Ccircle cx='12' cy='8' r='3.5'/%3E%3Cpath d='M5 20a7 7 0 0 1 14 0'/%3E%3C/svg%3E");
 }
 
 .brand-flow { display: grid; gap: var(--space-md); min-width: 0; }
@@ -40,10 +24,6 @@
 .brand-match-layout, .brand-factory-grid { grid-template-columns: minmax(0, 1.7fr) minmax(14rem, 1fr); }
 
 .brand-shortlist-items, .brand-facts { margin: 0; padding: 0; list-style: none; }
-.brand-factory-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-sm); }
-.desk-work .brand-factory-facts dt { color: var(--desk-muted); font-size: var(--text-xs); font-weight: 700; }
-.desk-work .brand-factory-facts dd { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); font-weight: 700; }
-.brand-factory-facts > div { border-top: 1px solid var(--desk-line); padding-top: var(--space-xs); }
 
 .brand-results-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); }
 .brand-results-summary span { color: var(--desk-muted); font-size: var(--text-sm); }
