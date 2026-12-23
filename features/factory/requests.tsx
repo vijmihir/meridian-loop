@@ -115,7 +115,8 @@ function Response({ request, factory, send }: { request: RfqDetail; factory: Fac
       <QuoteForm request={request} factory={factory} send={send} label="Send revised quotation" />
     </details>}
   </>;
-  if (!open || status === 'declined') return <p className="desk-panel-body desk-muted">{quote?.note || 'There is nothing more to do on this request.'}</p>;
+  if (status === 'declined') return <p className="desk-panel-body desk-muted">You declined this invitation.{quote?.note && ` Your reason: “${quote.note}”`}</p>;
+  if (!open) return <p className="desk-panel-body desk-muted">The brand {request.status === 'awarded' ? 'chose another factory' : 'closed this request'} before you sent a quotation.</p>;
   if (status === 'accepted') return <QuoteForm request={request} factory={factory} send={send} label="Send quotation" />;
   return <div className="desk-panel-body desk-form">
     {status === 'clarification' && <p className="desk-muted">You asked: “{quote?.note}” You can still accept or decline.</p>}

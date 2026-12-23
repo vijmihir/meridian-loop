@@ -12,7 +12,7 @@ Use one store for companies, facilities, products, certificates, RFQs and quotes
 Adnan owns brand, Mihir owns public shopping and Paritosh owns factory. Coordinate changes to another owner's portal and communicate API, infrastructure and design-system changes to all affected owners. Staff review and the marketplace backend are shared. Avoid parallel implementations of the same feature.
 
 ## Interface
-Before UI work read and apply [animate by Emil Kowalski](.claude/skills/animate/SKILL.md) and [design-taste-frontend](.claude/skills/design-taste-frontend/SKILL.md). Check shared CSS variables, components and existing screens before adding a button, table, card or form style. Inspect all three portals when changing shared UI. Test keyboard, reduced motion, mobile inbox and quote forms, loading, empty, error and success states. Report unavailable skill resources.
+Before UI work read and apply [animate by Emil Kowalski](.claude/skills/animate/SKILL.md) and [design-taste-frontend](.claude/skills/design-taste-frontend/SKILL.md). Check shared CSS variables, components and existing screens before adding a button, table, card or form style. The Brand and Factory workspaces share the desk in `components/desk.tsx` and `components/desk.css` (`desk-*` classes, `Desk*` components); read the [shared workspace desk](docs/architecture/workspace-desk.md) record before changing either workspace, and keep portal-only code in its feature folder. Inspect all three portals when changing shared UI. Test keyboard, reduced motion, mobile inbox and quote forms, loading, empty, error and success states. Report unavailable skill resources.
 See [project skill setup](docs/design-skills.md) for the upstream installer commands and full reference assets.
 
 ## Delivery

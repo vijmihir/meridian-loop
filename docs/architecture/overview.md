@@ -4,7 +4,7 @@ One Next.js App Router frontend serves public, brand, factory, shop and staff la
 There are two page shells, and neither loads the other's styles. Going between them loads a new page.
 
 - **Public site** (`features/site/root.tsx`): the landing page, /brands, /factories, /merchant-demo and /shop. It keeps the look of the live site. The kit in `public/kit` is served as it is and never edited; colours and type sit in `features/site/site.css`, shop styles in `features/shop/shop.css`. All of these pages share one header and one footer.
-- **Portals** (`components/portal-root.tsx`): brand, factory, staff and /app.html, on `app/globals.css` and `client/src/tokens.css`. /app.html also loads `app/app.html/live.css`, which gives the marketplace the live site's colours without changing the shared tokens.
+- **Portals** (`components/portal-root.tsx`): brand, factory, staff and /app.html, on `app/globals.css` and `client/src/tokens.css`. /app.html also loads `app/app.html/live.css`, which gives the marketplace the live site's colours without changing the shared tokens. Brand and Factory are built on the [shared workspace desk](workspace-desk.md) in `components/desk.*`.
 
 The figures on the landing page are counted from the seed records in `features/site/figures.ts`.
 
