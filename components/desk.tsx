@@ -83,6 +83,8 @@ const iconPaths = {
   product: 'm12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-8 4.5 8 4.5 8-4.5M12 12v9m-4-15.75 8 4.5',
   activity: 'M3 12h4l3-7 4 14 3-7h4',
   sample: 'M9 3h6m-5 0v5.5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3L14 8.5V3M7.5 14h9',
+  certificate: 'M12 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Zm-2.5 5.5 1.8 1.8 3.5-3.5M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5',
+  checklist: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
 } as const;
 export type DeskIconName = keyof typeof iconPaths;
 
@@ -155,6 +157,12 @@ export function DeskSection({ id, icon, title, more, children }: { id: string; i
     </div>
     {children}
   </section>;
+}
+
+export function DeskFacts({ rows, className }: { rows: [string, ReactNode][]; className?: string }) {
+  return <dl className={className ? 'desk-facts ' + className : 'desk-facts'}>
+    {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+  </dl>;
 }
 
 export function DeskEmpty({ title, hint }: { title: string; hint: string }) {

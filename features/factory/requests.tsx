@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import type { FormEvent } from 'react';
 import { api, write } from '../../shared/http';
 import type { RfqDetail } from '../../shared/marketplace';
-import { DeskFeedback, DeskHeading, DeskLoadState, dollars, formatDate, getRequests, quoteRows, useAction, useLoad } from '../../components/desk';
+import { DeskFacts, DeskFeedback, DeskHeading, DeskLoadState, dollars, formatDate, getRequests, quoteRows, useAction, useLoad } from '../../components/desk';
 import { byUrgency, getMe, requestPath, stage } from './data';
 import type { FactoryRecord, Invitation } from './types';
 
@@ -85,7 +85,7 @@ function Request({ id, quotes }: { id: string; quotes: boolean }) {
           <header className="desk-panel-head"><h2 id="factory-brief">Brief</h2></header>
           <div className="desk-panel-body factory-brief">
             <p>{request.detail || 'The brand did not add more detail.'}</p>
-            {facts(request).length > 0 && <dl className="desk-facts">{facts(request).map(([label, fact]) => <div key={label}><dt>{label}</dt><dd>{fact}</dd></div>)}</dl>}
+            {facts(request).length > 0 && <DeskFacts rows={facts(request)} />}
           </div>
         </section>
         <section className="desk-panel" aria-labelledby="factory-response">
@@ -107,10 +107,13 @@ function Response({ request, factory, send }: { request: RfqDetail; factory: Fac
   const quote = request.myQuote, status = quote?.status;
   const open = request.status === 'open';
   if (quote?.status === 'quoted') return <>
-    <dl className="desk-panel-body desk-facts">
-      {quoteRows.slice(1).map(([label, render]) => <div key={label}><dt>{label}</dt><dd>{render(quote)}</dd></div>)}
-    </dl>
-    {quote.sampleRequestedAt && <p className="desk-panel-body factory-callout">{request.brand.name} asked for a sample on {formatDate(quote.sampleRequestedAt)}. These terms are now final.</p>}
+    <DeskFacts className="desk-panel-body" rows={quoteRows.slice(1).map(([label, render]) => [label, render(quote)])} />
+    {!!quote.revisions?.length && <details className="desk-panel-body"><summary>Earlier versions ({quote.revisions.length})</summary>
+      <ol className="factory-versions">{quote.revisions.map((version, i) => <li key={version.at}>
+        <strong>Version {i + 1}</strong> · {formatDate(version.at)} · {dollars(version.unitPrice)} a piece · {version.moq?.toLocaleString('en-GB')} minimum · {version.leadTimeDays} days · {version.incoterm}
+      </li>)}</ol>
+    </details>}
+    {quote.sampleRequestedAt && <div className="desk-panel-body"><p className="factory-callout">{request.brand.name} asked for a sample on {formatDate(quote.sampleRequestedAt)}. These terms are now final.</p></div>}
     {open && !quote.sampleRequestedAt && <details className="desk-panel-body"><summary>Revise quotation</summary>
       <QuoteForm request={request} factory={factory} send={send} label="Send revised quotation" />
     </details>}

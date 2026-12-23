@@ -68,15 +68,20 @@ test('a factory answers an invitation from its phone, quotes, and a revision kee
   await response.getByText('Revise quotation').click();
   await expect(response.getByLabel('Trade terms')).toHaveValue('EXW');
   await expect(response.getByLabel('Unit price (US$)')).toHaveValue('8.4');
+  await response.getByLabel('Unit price (US$)').fill('8.20');
+  await response.getByRole('button', { name: 'Send revised quotation' }).click();
+  await expect(response).toContainText('US$8.20');
+  await response.getByText('Earlier versions (1)').click();
+  await expect(response.getByRole('listitem').filter({ hasText: 'Version 1' })).toContainText('US$8.40 a piece');
 
   await page.getByRole('link', { name: 'Quotes', exact: true }).click();
-  await expect(page.getByRole('link', { name: /Organic cotton bodysuit three-pack/ })).toContainText('US$8.40 a piece');
+  await expect(page.getByRole('link', { name: /Organic cotton bodysuit three-pack/ })).toContainText('US$8.20 a piece');
 
   const brand = await playwright.request.newContext({ baseURL });
   try {
     await brand.post('/api/session', { data: { id: 'little-sprout' } });
     const detail = await (await brand.get('/api/rfqs/rfq-1004')).json();
-    expect(detail.quotes).toContainEqual(expect.objectContaining({ makerId: 'kaveri-organic-knits', status: 'quoted', unitPrice: 8.4, incoterm: 'EXW' }));
+    expect(detail.quotes).toContainEqual(expect.objectContaining({ makerId: 'kaveri-organic-knits', status: 'quoted', unitPrice: 8.2, incoterm: 'EXW' }));
   } finally { await brand.dispose(); }
 });
 
@@ -94,10 +99,49 @@ test('a factory submits a site certificate and it reaches the staff review queue
   await expect(form.getByLabel('Certificate name')).toHaveValue('');
   await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Awaiting review');
 
+  await form.getByLabel('Photo of the certificate').setInputFiles({ name: 'grs-scope-certificate.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('sample') });
+  await expect(form).toContainText('Sample read for the demo: grs-scope-certificate.jpg was not uploaded or read.');
+  await expect(form.getByLabel('Certificate name')).toHaveValue('Global Recycled Standard');
+  await expect(form.getByLabel('Issuer')).toHaveValue('Control Union');
+  await expect(form.getByLabel('Scope of activity')).toHaveValue('Garment manufacturing at Tirupur works');
+  await form.getByRole('button', { name: 'Submit for review' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Global Recycled Standard' })).toContainText('Awaiting review');
+  await expect(form.getByLabel('Certificate name')).toHaveValue('');
+
   const staff = await playwright.request.newContext({ baseURL });
   try {
     await staff.post('/api/session', { data: { id: 'team' } });
     const queue: QueueEntry[] = await (await staff.get('/api/staff/certificates')).json();
     expect(queue).toContainEqual(expect.objectContaining({ makerId: 'kaveri-organic-knits', name, status: 'checking' }));
   } finally { await staff.dispose(); }
+});
+
+test('the factory dashboard flags renewals and gaps, and My page shows what brands read', async ({ page }) => {
+  expect((await page.request.post('/api/session', { data: { id: 'kaveri-organic-knits' } })).ok()).toBeTruthy();
+  await page.goto('/factory/dashboard');
+  await expect(page.getByRole('region', { name: 'Certificates to renew' })).toContainText('OEKO-TEX Standard 100');
+  const completeness = page.getByRole('region', { name: 'Profile completeness' });
+  await expect(completeness).toContainText(/\d of 9 complete/);
+  await expect(completeness.getByRole('link', { name: 'Replace expired certificates' })).toHaveAttribute('href', '/factory/certificates');
+
+  await page.getByRole('navigation', { name: 'Factory workspace' }).getByRole('link', { name: 'My page' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'My page' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save as PDF' })).toBeVisible();
+  const about = page.getByRole('region', { name: 'About the factory' });
+  await expect(about).toContainText('Export countries');
+  await expect(about).toContainText('EXW, FOB');
+  await expect(page.locator('.factory-certificate').filter({ hasText: 'GOTS' })).toContainText('Checked in demo');
+
+  await page.getByRole('link', { name: 'Edit details' }).click();
+  await page.getByLabel('Lowest price (US$)').fill('9');
+  await page.getByLabel('Highest price (US$)').fill('8');
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Write a price range, the lower price first.');
+  await page.getByLabel('Lowest price (US$)').fill('7.6');
+  await page.getByLabel('Highest price (US$)').fill('7.6');
+  await page.getByRole('checkbox', { name: 'CIF' }).check();
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('status')).toHaveText('Profile saved.');
+  await page.getByRole('link', { name: 'View my page' }).click();
+  await expect(page.getByRole('region', { name: 'About the factory' })).toContainText('EXW, FOB, CIF');
 });

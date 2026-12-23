@@ -8,7 +8,7 @@ import { api } from '../shared/http';
 
 const spaces = {
   brand: { title: 'Brand workspace', role: 'brand', desk: true, start: '/brand/dashboard', nav: [['Dashboard','/brand/dashboard'],['Find a factory','/brand/find-factory'],['Requests','/brand/requests'],['Quotes','/brand/quotes'],['Products','/brand/products'],['Profile','/brand/profile']] },
-  factory: { title: 'Factory workspace', role: 'maker', desk: true, start: '/factory/dashboard', nav: [['Dashboard','/factory/dashboard'],['Requests','/factory/requests'],['Quotes','/factory/quotes'],['Sites','/factory/sites'],['Certificates','/factory/certificates'],['Profile','/factory/profile']] },
+  factory: { title: 'Factory workspace', role: 'maker', desk: true, start: '/factory/dashboard', nav: [['Dashboard','/factory/dashboard'],['Requests','/factory/requests'],['Quotes','/factory/quotes'],['Sites','/factory/sites'],['Certificates','/factory/certificates'],['My page','/factory/my-page'],['Profile','/factory/profile']] },
   staff: { title: 'Staff workspace', role: 'team', desk: false, start: '/staff', nav: [['Certificate review','/staff']] },
   shop: { title: 'The shop', role: null, desk: false, start: '/shop', nav: [['Discover','/shop'],['Brands','/shop/brands'],['Products','/shop/products']] },
 } as const;

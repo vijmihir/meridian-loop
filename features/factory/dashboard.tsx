@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { DateLabel, DeskActivity, DeskDashboard, DeskEmpty, DeskIdentity, DeskMetrics, DeskSection, deskStyles as styles, getNotifications, getRequests, rfqIdFromLink, useLoad } from '../../components/desk';
 import type { DeskActivityEntry, DeskMetric, DeskNotification } from '../../components/desk';
-import { byUrgency, getMe, requestPath, stage } from './data';
+import { byUrgency, certificatesToRenew, getMe, profileChecklist, requestPath, stage } from './data';
 import type { Invitation } from './types';
 
 async function loadDashboard() {
@@ -14,7 +14,7 @@ async function loadDashboard() {
     { label: 'Quotations with brands', count: open.filter(r => r.myQuote?.status === 'quoted').length, href: '/factory/quotes', icon: 'quote' },
     { label: 'Samples requested', count: open.filter(r => r.myQuote?.sampleRequestedAt).length, href: '/factory/quotes', icon: 'sample' },
   ];
-  return { factory: me.company, metrics, todo: requests.filter(r => stage(r).todo).sort(byUrgency) };
+  return { factory: me.company, metrics, todo: requests.filter(r => stage(r).todo).sort(byUrgency), renew: certificatesToRenew(me.company), checklist: profileChecklist(me.company) };
 }
 
 // Brand messages about requests open the request; certificate decisions open the certificates.
@@ -67,6 +67,32 @@ export function Dashboard() {
         <DeskActivity id="factory-recent-activity" title="Recent brand activity" source="brand messages" notifications={notifications}
           entries={recentActivity(notifications.value ?? [])}
           empty={{ title: 'No brand activity yet.', hint: 'Invitations, sample requests and certificate decisions will appear here.' }} />
+      </div>
+
+      <div className={styles.records}>
+        <DeskSection id="factory-renew" icon="certificate" title="Certificates to renew" more="/factory/certificates">
+          {value.renew.length > 0
+            ? <ul className={styles.list}>{value.renew.map(({ certificate, expires, days, site }) => <li key={site + certificate.name}>
+              <Link className={styles.request} href="/factory/certificates">
+                <span className={styles.requestInfo}>
+                  <strong>{certificate.name}</strong>
+                  <small>{site} · {certificate.issuer}</small>
+                </span>
+                <span className={styles.requestMeta}>
+                  <small>{days < 0 ? 'Expired' : days === 0 ? 'Expires today' : `Expires in ${days} ${days === 1 ? 'day' : 'days'}`}</small>
+                  <DateLabel value={expires} />
+                </span>
+              </Link>
+            </li>)}</ul>
+            : <DeskEmpty title="No certificate expires in the next 90 days." hint="Certificates appear here 90 days before they expire." />}
+        </DeskSection>
+
+        <DeskSection id="factory-completeness" icon="checklist" title="Profile completeness">
+          <div className={styles.empty}><p>{value.checklist.filter(item => item.done).length} of {value.checklist.length} complete. Brands read a complete page before they invite a factory.</p></div>
+          <ul className={styles.list}>{value.checklist.filter(item => !item.done).map(item => <li key={item.label}>
+            <Link className={styles.activity} href={item.href}><strong>{item.label}</strong></Link>
+          </li>)}</ul>
+        </DeskSection>
       </div>
     </>}
   </DeskDashboard>;

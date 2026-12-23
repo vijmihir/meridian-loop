@@ -10,7 +10,8 @@ export interface FactoryRecord {
   id: string; name: string; city: string; country: string; about: string; makes: string; materials: string[];
   processes: string[]; moq: number; capacityPerMonth: number; leadTimeDays: number; sampleDays: number; sampleCost: number;
   priceRange: {from: number; to: number; unit: string}; incoterms: string[]; sites?: Site[];
-  certifications: Certificate[];
+  certifications: Certificate[]; languages: string[]; destinations?: string[]; founded?: number;
+  traceability?: {stage: string; level: string}[];
 }
 export type { Rfq as Invitation } from '../../shared/marketplace';
 export interface QueueEntry extends Certificate {

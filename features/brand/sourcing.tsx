@@ -8,7 +8,8 @@ import { api, message, write } from '../../shared/http';
 import type { Match, Requirements, Rfq } from '../../shared/marketplace';
 import { readDraft, saveDraft } from './data';
 import type { Draft } from './data';
-import { DeskHeading, DeskLoadState, useLoad } from '../../components/desk';
+import { DeskFacts, DeskHeading, DeskLoadState, useLoad } from '../../components/desk';
+import { capabilityFacts, termFacts } from '../../shared/factory';
 
 const example = 'I need 500 organic cotton T-shirts, under US$8 per unit, within 10 weeks.';
 const labels = {
@@ -240,15 +241,7 @@ export function FactoryProfile({ id }: { id: string }) {
           <header className="desk-panel-head"><h2 id="brand-capabilities">Production capabilities</h2></header>
           <div className="desk-panel-body brand-flow">
             <p>{value.factory.about}</p>
-            <dl className="desk-facts">
-              <div><dt>Products</dt><dd>{value.factory.makes}</dd></div>
-              <div><dt>Materials</dt><dd>{value.factory.materials.join(', ')}</dd></div>
-              <div><dt>Processes</dt><dd>{value.factory.processes.join(', ')}</dd></div>
-              <div><dt>Monthly capacity</dt><dd>{value.factory.capacityPerMonth.toLocaleString('en-GB')} units</dd></div>
-              <div><dt>Minimum order</dt><dd>{value.factory.moq.toLocaleString('en-GB')} units</dd></div>
-              <div><dt>Production</dt><dd>{value.factory.leadTimeDays} days</dd></div>
-              <div><dt>Sampling</dt><dd>{value.factory.sampleDays} days</dd></div>
-            </dl>
+            <DeskFacts rows={[...capabilityFacts(value.factory), ...termFacts(value.factory)]} />
           </div>
         </section>
         {value.match && <section className="desk-panel" aria-labelledby="brand-factory-score">

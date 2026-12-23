@@ -1,6 +1,6 @@
 # Shared workspace desk
 
-Decision record, 23 December 2026 (Paritosh). Commits `cd7ebe4` and `e788347` on `dev`.
+Decision record, 23 December 2026 (Paritosh). Commits `cd7ebe4` and `e788347` on `dev`. The factory scope additions below (F-02, F-03, F-04, F-05, F-08) came in a later commit.
 
 ## Decision
 
@@ -12,11 +12,12 @@ Put something in the desk only when both workspaces use it. Portal-specific code
 
 | File | Holds |
 | --- | --- |
-| `components/desk.tsx` | `useLoad`, `useAction` with `DeskFeedback`, `DeskHeading`, `DeskLoadState`, `DeskDashboard`, `DeskIdentity`, `DeskMetrics`, `DeskSection`, `DeskActivity`, `DeskEmpty`, `DeskProfileCard`, `DeskIcon`, `DateLabel`, `formatDate`, `place`, `dollars`, `quoteRows`, `getRequests`, `getNotifications`, `rfqIdFromLink` |
+| `components/desk.tsx` | `useLoad`, `useAction` with `DeskFeedback`, `DeskHeading`, `DeskLoadState`, `DeskDashboard`, `DeskIdentity`, `DeskMetrics`, `DeskSection`, `DeskActivity`, `DeskEmpty`, `DeskFacts`, `DeskProfileCard`, `DeskIcon`, `DateLabel`, `formatDate`, `place`, `dollars`, `quoteRows`, `getRequests`, `getNotifications`, `rfqIdFromLink` |
 | `components/desk.css` | The Instrument Serif face, the `--desk-*` tokens, the shell, the shared navigation icons, and the panel, list, record, status, form, summary, facts and table styles |
 | `components/desk-dashboard.module.css` | Dashboard layout, exported from `desk.tsx` as `deskStyles` |
 | `components/font/` | Instrument Serif and its licence |
 | `shared/http.ts` | `api`, plus `write` and `message`, used by Brand, Factory and Staff |
+| `shared/factory.ts` | `capabilityFacts` and `termFacts`: a factory's products, materials, processes, capacity, minimum order and timings, worded once for Brand's factory view and the factory's own pages |
 
 `PortalShell` adds the `portal-desk` class to the Brand and Factory shells. Shared shell rules are scoped to `.portal-desk`; portal-only rules use `.portal-brand` or `.portal-factory`.
 
@@ -29,7 +30,7 @@ Put something in the desk only when both workspaces use it. Portal-specific code
 | `brand-form`, `brand-form-grid`, `brand-form-pair`, `brand-check` | `desk-*` |
 | `brand-list`, `brand-record`, `brand-record-title`, `brand-record-replies`, `brand-record-status`, `brand-status` | `desk-*` |
 | `brand-summary`, `brand-table`, `brand-profile-grid`, `brand-identity`, `brand-monogram` | `desk-*` |
-| `brand-factory-facts` | `desk-facts` |
+| `brand-factory-facts` | `desk-facts`, rendered by `DeskFacts` |
 | `BrandHeading`, `BrandLoadState` (`features/brand/workspace-ui.tsx`, deleted) | `DeskHeading`, `DeskLoadState` |
 | `useLoad`, `write`, `message` in `features/brand/data.tsx` | `useLoad` in `components/desk.tsx`; `write`, `message` in `shared/http.ts` |
 | `getRequests` in `features/brand/data.tsx` | `components/desk.tsx` |
@@ -43,7 +44,13 @@ Brand-only classes keep the `brand-` prefix: `brand-flow`, `brand-criteria-field
 ## Factory workspace
 
 - **Routing:** one catch-all page, `app/(factory)/factory/(workspace)/[...section]/page.tsx`, as in Brand. It replaces the six stub pages. URLs and navigation are unchanged. `/factory/requests/:id` and `/factory/quotes/:id` are new.
-- **Code:** `features/factory/dashboard.tsx` (Production desk), `requests.tsx` (inbox, request page, quotation form), `workspace.tsx` (sites, certificates, profile), `data.ts` (`getMe`, `requestPath`, `stage`, `byUrgency`) and `factory.css`.
+- **Code:** `features/factory/dashboard.tsx` (Production desk), `requests.tsx` (inbox, request page, quotation form), `workspace.tsx` (My page, sites, certificates, profile), `data.ts` (`getMe`, `requestPath`, `stage`, `byUrgency`, `certificateState`, `certificatesToRenew`, `profileChecklist`) and `factory.css`.
+- **My page** (`/factory/my-page`, in the navigation before Profile) is the factory's page as brands read it: about, products, materials, processes, export countries, languages, trade terms, production terms, price range, traceability and certificates by site. "Save as PDF" uses the browser's print dialog, and a print stylesheet in `factory.css` hides the shell.
+- **Dashboard** adds "Certificates to renew" (expired, or expiring within 90 days) and "Profile completeness" (nine checks from `profileChecklist`, each linking to where it is fixed).
+- **Request page** lists earlier quotation versions from `quote.revisions`.
+- **Sites** show each site's processes with the factory's materials and terms. Capacity, minimum order, timings and sample cost are stored per factory, not per site, and the page says so.
+- **Certificate photo (sample):** choosing a photo fills the form with a sample read: a standard guessed from the file name, or else one the site does not hold, with a two-year expiry. The file input has no `name`, so the file is never sent or read, and the form says so.
+- **Profile** adds languages, price range with its unit, and trade terms.
 - **Stages:** `stage()` in `data.ts` is the one place that turns an RFQ and the factory's quote into the next step. The steps are: reply to the invitation, send your quotation, waiting for the brand's answer, waiting for the brand, send the requested sample, declined, chosen, another quotation chosen, and request closed. The dashboard, inbox and request page all read it.
 - **Quotation form:** a revision starts from the terms already sent. A first quotation starts from the factory profile. The form is keyed on the quotation's timestamp, so the 5-second refresh never resets typed values.
 - **Evidence:** certificates are grouped by production site. Certificates recorded before sites existed are listed under "Whole factory".
@@ -51,16 +58,22 @@ Brand-only classes keep the `brand-` prefix: `brand-flow`, `brand-criteria-field
 
 ## Contracts and data
 
-No API routes, response shapes, status transitions, migrations or seeds changed. `Rfq` in `shared/marketplace.ts` now lists `awardedTo`, `materials` and `certifications`, which `GET /api/rfqs` already returned.
+No API routes, response shapes, status transitions, migrations or seeds changed. `Rfq` in `shared/marketplace.ts` now lists `awardedTo`, `materials` and `certifications`, which `GET /api/rfqs` already returned. `FactoryRecord` in `features/factory/types.ts` now lists `languages`, `destinations`, `founded` and `traceability`, which `GET /api/me` already returned.
+
+**Client change in `api()`:** when a 400 response carries `fields`, the thrown message is the field messages joined (for example "List at least one material.") instead of the generic "Check the highlighted fields.". This applies to every Brand and Factory form that uses `api`.
 
 ## Tests
 
-- `tests/factory.spec.ts` has two new journeys: answering and quoting from a phone, where a revision keeps its terms, and submitting a certificate that reaches the staff queue.
+- `tests/factory.spec.ts` has three new journeys: answering and quoting from a phone, where a revision keeps its terms and earlier versions are listed; submitting a certificate, including the sample photo read, that reaches the staff queue; and the dashboard renewal and completeness panels, My page, and profile price range and trade terms.
 - In the Brand sourcing journey in `tests/brand.spec.ts`, the factory now opens the request page and accepts and quotes there. Before, it used inline buttons in the request list.
 
 ## Known issue, not introduced here
 
 Unknown routes under `/brand/` and `/factory/` render the not-found page with HTTP status 200, because the shell starts streaming before the catch-all page calls `notFound()`.
+
+## Known API gap
+
+An expired certificate cannot be renewed from the factory workspace. `POST /api/me/certificates` refuses a certificate name the site already holds (409) unless staff asked for changes. Renewal needs a backend change to the shared marketplace API, so it is left for the owners to agree on. The dashboard still flags expired certificates.
 
 ## If you have Brand work in progress
 
