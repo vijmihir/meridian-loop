@@ -86,7 +86,7 @@ test('a brand sources 500 shirts, receives two quotes and requests a sample', as
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/brand/find-factory');
   await expect(page).toHaveURL(/\/brand\/login$/);
-  await expect(page.getByLabel('Demo account')).toHaveValue('harbour-thread');
+  await expect(page.getByLabel('Account')).toHaveValue('harbour-thread');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('link', { name: 'Find a factory' }).first().click();
   await page.getByRole('button', { name: 'Extract requirements' }).click();
@@ -100,7 +100,7 @@ test('a brand sources 500 shirts, receives two quotes and requests a sample', as
   await expect(brandNav.getByRole('link', { name: 'Find a factory' })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Kaveri Organic Knits' }).click();
   await expect(page.getByRole('heading', { name: 'Production capabilities' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Demo certificate evidence' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Certificate evidence' })).toBeVisible();
   await page.getByRole('link', { name: 'Factory matches' }).click();
   for (const name of ['Kaveri Organic Knits', 'Hue Jersey Works', 'Coimbatore Knit House']) {
     const selection = page.getByRole('checkbox', { name: 'Select ' + name });
@@ -121,7 +121,7 @@ test('a brand sources 500 shirts, receives two quotes and requests a sample', as
     const handset = await factory.newPage();
     handset.on('pageerror', error => errors.push(error.message));
     await handset.goto('/factory/login');
-    await expect(handset.getByLabel('Demo account')).toHaveValue('kaveri-organic-knits');
+    await expect(handset.getByLabel('Account')).toHaveValue('kaveri-organic-knits');
     await handset.getByRole('button', { name: 'Sign in' }).click();
     await handset.getByRole('link', { name: 'Requests', exact: true }).first().click();
     await handset.getByRole('link', { name: /500 organic cotton T-shirts/ }).first().click();

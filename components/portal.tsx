@@ -37,6 +37,8 @@ export function PortalShell({ area, children }: { area: Area; children: ReactNod
     }).catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [area, router, route, space.role]);
+  // The work area scrolls on wide screens, so a new page starts at its top.
+  useEffect(() => { document.getElementById('workspace')?.scrollTo(0, 0); }, [route]);
   async function signOut() {
     try { await api('/session',{ method:'DELETE' }); setSession({user:null}); router.replace('/' + area + '/login'); }
     catch(err) { setError((err as Error).message); }
@@ -51,7 +53,7 @@ export function PortalShell({ area, children }: { area: Area; children: ReactNod
         {error && <p className="notice" role="alert">{error}</p>}
         {area === 'shop' || session?.user?.role === space.role ? children : !error && <p role="status">Opening {space.title.toLowerCase()}…</p>}
       </main></div>
-    <footer className="portal-foot">Meridian Loop · Investor demo <Link href="/app.html">Marketplace assistant</Link></footer>
+    <footer className="portal-foot">Meridian Loop <Link href="/app.html">Marketplace assistant</Link></footer>
   </div>;
 }
 
@@ -80,10 +82,10 @@ export function DemoLogin({ area }: { area: PrivateArea }) {
     catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
   }
-  return <main className="login-shell"><Link className="portal-brand" href="/">Meridian Loop</Link>
-    <section className="panel"><h1>{space.title}</h1><p>Choose a demo account to continue. The companies, requests and certificate reviews are fictional.</p>
-    <form onSubmit={enter}><label htmlFor="demo-account">Demo account</label>
-      <select id="demo-account" value={id} onChange={e=>setId(e.target.value)} disabled={!accounts.length}>
+  return <main className={'login-shell login-' + area}><Link className="portal-brand" href="/">Meridian Loop</Link>
+    <section className="panel"><h1>{space.title}</h1><p>Choose your account to continue.</p>
+    <form onSubmit={enter}><label htmlFor="account">Account</label>
+      <select id="account" value={id} onChange={e=>setId(e.target.value)} disabled={!accounts.length}>
         {!accounts.length && <option value="">Loading accounts…</option>}
         {accounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.city ? ' · ' + a.city : ''}</option>)}
       </select><button disabled={busy || !accounts.length}>{busy?'Signing in…':'Sign in'}</button>

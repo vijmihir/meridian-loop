@@ -250,7 +250,7 @@ export function FactoryProfile({ id }: { id: string }) {
         </section>}
       </div>
       <section className="desk-panel" aria-labelledby="brand-factory-evidence">
-        <header className="desk-panel-head"><h2 id="brand-factory-evidence">Demo certificate evidence</h2></header>
+        <header className="desk-panel-head"><h2 id="brand-factory-evidence">Certificate evidence</h2></header>
         {value.factory.certifications.length > 0 ? <ul className="desk-list">{value.factory.certifications.map((certificate, i) => <li className="brand-certificate" key={certificate.name + i}>
           <strong>{certificate.name}</strong>
           <p>{certificate.scope || certificate.issuer} · {certificate.validUntil && certificate.validUntil < today ? 'expired' : certificate.check?.status || 'self-reported'}</p>
