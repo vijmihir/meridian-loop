@@ -1,5 +1,7 @@
 # Project design skills
 
+See the [product design direction](product-design-direction.md) for the UI audit and the proposed shared system for the shopper, brand, factory, and staff experiences.
+
 Read the vendored instructions for [Emil Kowalski’s animate](../.claude/skills/animate/SKILL.md) and [Taste](../.claude/skills/design-taste-frontend/SKILL.md) before UI work. The project lockfile records the two upstream revisions. Keep the installed instructions and source licences with the project.
 
 Use the upstream installers from the repository root to refresh the project-scoped copies and retrieve Taste's full reference media and generator assets.
