@@ -65,6 +65,8 @@ Adnan restyled the Brand workspace in `016c1f4` with `features/brand/skin.css`, 
 - The declarations in `desk.css` that the skin always overrode were removed, so each value is set once. `desk.css` now holds structure, and `desk-skin.css` holds the look.
 - The fixed bar and menu apply only on screens (`@media screen and (min-width: 761px)`), so printing My page lays out the whole page.
 - Two Factory rules on panel bodies and footers now use `.portal.portal-factory` so they win over the skin's panel padding.
+- The skin's form label rule also styles `.desk-legend`, the label for a group of checkboxes (Factory's trade terms), so group labels look like field labels. Brand does not use the class.
+- One rule was split: "reading text is regular weight" keeps its shared selectors in `desk-skin.css`, and its `brand-certificate` and `brand-results-summary` parts stay in `features/brand/skin.css`. Every other rule is unchanged.
 
 Checked: Brand screenshots at 1440 px and 390 px match `016c1f4` pixel for pixel, and every element's computed style, hover state and reduced-motion state is unchanged by the clean-up.
 
@@ -86,6 +88,13 @@ Unknown routes under `/brand/` and `/factory/` render the not-found page with HT
 ## Known API gap
 
 An expired certificate cannot be renewed from the factory workspace. `POST /api/me/certificates` refuses a certificate name the site already holds (409) unless staff asked for changes. Renewal needs a backend change to the shared marketplace API, so it is left for the owners to agree on. The dashboard still flags expired certificates.
+
+## For Adnan after pulling
+
+- Brand looks the same: screenshots match `016c1f4`, and so does every element's computed style, hover state and reduced-motion state.
+- Change the shared look (colours, type, surfaces, motion, sign-in) in `components/desk-skin.css`. Both workspaces use it, so check Factory too. Brand-only page styles go in `features/brand/skin.css`.
+- The order the stylesheets load in matters. Brand loads `desk.css`, `brand.css`, `desk-skin.css`, then `skin.css`, as before. Factory loads `desk.css`, `desk-skin.css`, then `factory.css`.
+- If you have unpushed edits to `features/brand/skin.css`, move the shared rules to `components/desk-skin.css` with `.portal.portal-desk` in place of `.portal-brand.portal-desk`.
 
 ## If you have Brand work in progress
 

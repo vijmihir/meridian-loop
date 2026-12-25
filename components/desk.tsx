@@ -88,7 +88,7 @@ const iconPaths = {
 } as const;
 export type DeskIconName = keyof typeof iconPaths;
 
-export function DeskIcon({ name }: { name: DeskIconName }) {
+function DeskIcon({ name }: { name: DeskIconName }) {
   return <span className={styles.icon} aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d={iconPaths[name]} />

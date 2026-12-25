@@ -51,7 +51,7 @@
 .portal.portal-desk .desk-record-replies strong,
 .portal.portal-desk [class*='__request'] strong,
 .portal.portal-desk [class*='__activity'] strong { font-weight: 600; }
-.portal.portal-desk .desk-form label { font-size: .82rem; font-weight: 600; color: var(--desk-muted); }
+.portal.portal-desk .desk-form :is(label, .desk-legend) { font-size: .82rem; font-weight: 600; color: var(--desk-muted); }
 .portal.portal-desk .desk-facts dd,
 .portal.portal-desk .desk-summary dd { font-weight: 600; }
 

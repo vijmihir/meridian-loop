@@ -205,7 +205,7 @@ function ProfileForm({ factory }: { factory: FactoryRecord }) {
       <label>Priced per<select name="priceUnit" defaultValue={factory.priceRange.unit}><option value="piece">Piece</option><option value="metre">Metre</option></select></label>
     </div>
     <div className="desk-panel-body desk-form factory-terms-form" role="group" aria-labelledby="factory-trade-terms">
-      <p id="factory-trade-terms" className="factory-legend">Trade terms you offer</p>
+      <p id="factory-trade-terms" className="desk-legend">Trade terms you offer</p>
       <div className="factory-checks">{tradeTerms.map(term => <label key={term} className="desk-check">
         <input type="checkbox" name="incoterms" value={term} defaultChecked={factory.incoterms.includes(term)} /> {term}
       </label>)}</div>
