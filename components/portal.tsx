@@ -57,7 +57,8 @@ export function PortalShell({ area, children }: { area: Area; children: ReactNod
   </div>;
 }
 
-export function DemoLogin({ area }: { area: PrivateArea }) {
+// `aside`, `heading` and `lead` let one workspace dress its sign-in differently. Without them every workspace looks and reads as before.
+export function DemoLogin({ area, aside, heading, lead }: { area: PrivateArea; aside?: ReactNode; heading?: string; lead?: string }) {
   const router = useRouter();
   const space = spaces[area];
   const [accounts,setAccounts] = useState<Account[]>([]);
@@ -82,8 +83,9 @@ export function DemoLogin({ area }: { area: PrivateArea }) {
     catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
   }
-  return <main className={'login-shell login-' + area}><Link className="portal-brand" href="/">Meridian Loop</Link>
-    <section className="panel"><h1>{space.title}</h1><p>Choose your account to continue.</p>
+  return <main className={'login-shell login-' + area + (aside ? ' login-atelier' : '')}><Link className="portal-brand" href="/">Meridian Loop</Link>
+    {aside}
+    <section className="panel"><h1>{heading ?? space.title}</h1><p>{lead ?? 'Choose your account to continue.'}</p>
     <form onSubmit={enter}><label htmlFor="account">Account</label>
       <select id="account" value={id} onChange={e=>setId(e.target.value)} disabled={!accounts.length}>
         {!accounts.length && <option value="">Loading accounts…</option>}
