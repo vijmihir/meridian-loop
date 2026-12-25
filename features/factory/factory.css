@@ -13,7 +13,7 @@
 }
 
 .factory-fieldset { border: 0; margin: 0; min-inline-size: 0; }
-.factory-note { padding-block: 0 var(--space-md); font-size: var(--text-sm); }
+.portal.portal-factory .factory-note { padding-block: 0 var(--space-md); font-size: var(--text-sm); }
 .factory-note + .desk-list { border-top: 1px solid var(--desk-line); }
 .factory-legend { font-size: var(--text-sm); font-weight: 700; }
 .factory-checks { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); }
@@ -28,7 +28,7 @@
 .factory-brief { display: grid; gap: var(--space-md); }
 .factory-response .desk-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
 /* The status message stays in the page for screen readers; its footer only takes space when it has something to say. */
-.factory-feedback:has(> :empty) { padding: 0; border-top: 0; }
+.portal.portal-factory .factory-feedback:has(> :empty) { padding: 0; border-top: 0; }
 .factory-callout { padding: var(--space-sm) var(--space-md); margin: 0; border-radius: 8px; background: var(--desk-soft); color: var(--desk-forest); font-size: var(--text-sm); font-weight: 650; }
 
 .factory-terms-form { border-top: 1px solid var(--desk-line); }

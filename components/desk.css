@@ -1,4 +1,5 @@
-/* Shared workspace desk: the Brand and Factory portals. Portal-specific rules live with each portal. */
+/* Shared workspace desk: the Brand and Factory portals. Structure lives here; colours, type, surfaces and motion are in
+   desk-skin.css, which always loads with this file. Portal-specific rules live with each portal. */
 @font-face {
   font-family: 'Instrument Serif';
   src: url('./font/instrument-serif-latin-ext-400-normal.woff2') format('woff2');
@@ -18,15 +19,6 @@
 }
 
 .portal.portal-desk {
-  --desk-ivory: #f5f2eb;
-  --desk-surface: #fffdf9;
-  --desk-ink: #252322;
-  --desk-muted: #5e5b53;
-  --desk-forest: #193a2e;
-  --desk-rail: #152d25;
-  --desk-line: #ded7ca;
-  --desk-soft: #eef1e8;
-  --desk-radius: 14px;
   --desk-gutter: clamp(var(--space-md), 3vw, var(--space-xl));
   --desk-nav-width: 13.5rem;
   --desk-serif: 'Instrument Serif', Georgia, serif;
@@ -41,9 +33,7 @@
   align-items: stretch;
   gap: 0;
   padding: 0;
-  min-height: 68px;
   border-color: var(--desk-line);
-  background: var(--desk-surface);
   color: var(--desk-ink);
 }
 
@@ -61,9 +51,6 @@
   align-self: center;
   padding: 0 var(--desk-gutter);
   border: 0;
-  color: var(--desk-muted);
-  font-size: var(--text-sm);
-  font-weight: 700;
 }
 
 .portal.portal-desk .portal-top .text-button {
@@ -86,15 +73,8 @@
   max-width: none;
 }
 
-.portal.portal-desk .portal-body > main {
-  padding: var(--desk-gutter);
-}
-
 .portal.portal-desk .portal-nav {
-  gap: var(--space-2xs);
-  padding: var(--space-lg) var(--space-sm);
   border-color: var(--desk-rail);
-  background: var(--desk-rail);
   color: #f3f2eb;
 }
 
@@ -102,22 +82,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: 44px;
   padding-inline: var(--space-sm);
-  border-radius: 8px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  transition: background-color var(--dur-micro) ease;
 }
 
 .portal.portal-desk .portal-nav > a:focus-visible {
   outline-color: var(--desk-surface);
-}
-
-.portal.portal-desk .portal-nav > a[aria-current='page'] {
-  background: var(--desk-soft);
-  color: var(--desk-rail);
-  font-weight: 750;
 }
 
 .portal.portal-desk .portal-nav > a::before {
@@ -129,15 +98,9 @@
   content: '';
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .portal.portal-desk .portal-nav > a:hover:not([aria-current]) { background: #284337; }
-  .portal.portal-desk .portal-top .text-button:hover { background: var(--desk-soft); }
-}
-
 @media (max-width: 760px) {
   .portal.portal-desk .portal-top {
     grid-template-columns: minmax(0, 1fr) auto;
-    background: var(--desk-rail);
     min-height: 60px;
     border-color: #395148;
   }
@@ -235,7 +198,6 @@
 .portal-desk :is(a, button):is(.desk-primary, .desk-secondary) {
   display: inline-flex;
   width: fit-content;
-  min-height: 44px;
   align-items: center;
   justify-content: center;
   padding: .55rem .9rem;
@@ -244,32 +206,22 @@
   background: var(--desk-surface);
   color: var(--desk-forest);
   font-size: var(--text-sm);
-  font-weight: 750;
   text-align: center;
   text-decoration: none;
-  transition: background-color var(--dur-micro) ease;
 }
 
 .portal-desk :is(a, button).desk-primary {
   border-color: var(--desk-forest);
   background: var(--desk-forest);
   color: var(--desk-surface);
-  transition: background-color var(--dur-micro) ease, transform var(--dur-micro) var(--ease-out);
 }
-
-.portal-desk .desk-primary:active:not(:disabled) { transform: scale(.97); }
 
 .desk-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); }
 .desk-muted { color: var(--desk-muted); }
 .desk-error { color: var(--color-error); font-size: var(--text-sm); }
 .desk-feedback { color: var(--desk-forest); font-size: var(--text-sm); font-weight: 650; }
 
-.desk-panel, .desk-load {
-  min-width: 0;
-  border: 1px solid var(--desk-line);
-  border-radius: var(--desk-radius);
-  background: var(--desk-surface);
-}
+.desk-panel, .desk-load { min-width: 0; }
 
 .desk-load { padding: var(--space-md); }
 .desk-load button { margin-top: var(--space-xs); }
@@ -373,19 +325,11 @@
 .desk-table { overflow-x: auto; }
 .desk-table table { width: 100%; }
 .portal-desk .desk-table :is(th, td) { padding: var(--space-sm) var(--space-md); border-bottom-color: var(--desk-line); font-size: var(--text-sm); }
-.portal-desk .desk-table thead { background: var(--desk-soft); color: var(--desk-forest); }
-.portal-desk .desk-table tbody tr:nth-child(even) { background: #faf8f2; }
 .desk-table :is(th, td):not(:first-child) { min-width: 10rem; }
 .desk-table tr > th:first-child { position: sticky; left: 0; min-width: 8rem; background: inherit; }
-.desk-table thead th:first-child { background: var(--desk-soft); }
 .desk-table tr > th[scope='row']:first-child { background: var(--desk-surface); }
 .desk-table thead :focus-visible { outline-color: var(--desk-forest); }
 .desk-table tbody tr:last-child > * { border-bottom: 0; }
-
-@media (hover: hover) and (pointer: fine) {
-  .portal-desk .desk-primary:hover:not(:disabled) { background: #264c3e; }
-  .portal-desk .desk-secondary:hover:not(:disabled), .desk-record:hover { background: #f0ede4; }
-}
 
 @media (max-width: 600px) {
   .desk-work { gap: var(--space-md); }
@@ -397,6 +341,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portal-desk .desk-primary:active { transform: none; }
-  .portal-desk :is(.desk-primary, .desk-secondary, .desk-record, .portal-nav > a) { transition: none; }
+  .portal-desk .desk-record { transition: none; }
 }

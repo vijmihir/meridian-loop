@@ -14,6 +14,7 @@ Put something in the desk only when both workspaces use it. Portal-specific code
 | --- | --- |
 | `components/desk.tsx` | `useLoad`, `useAction` with `DeskFeedback`, `DeskHeading`, `DeskLoadState`, `DeskDashboard`, `DeskIdentity`, `DeskMetrics`, `DeskSection`, `DeskActivity`, `DeskEmpty`, `DeskFacts`, `DeskProfileCard`, `DeskIcon`, `DateLabel`, `formatDate`, `place`, `dollars`, `quoteRows`, `getRequests`, `getNotifications`, `rfqIdFromLink` |
 | `components/desk.css` | The Instrument Serif face, the `--desk-*` tokens, the shell, the shared navigation icons, and the panel, list, record, status, form, summary, facts and table styles |
+| `components/desk-skin.css` | Adnan's workspace skin (commit `016c1f4`): colours, type, surfaces, motion, the fixed bar and menu on wide screens, and the sign-in page. It always loads with `desk.css`, after it |
 | `components/desk-dashboard.module.css` | Dashboard layout, exported from `desk.tsx` as `deskStyles` |
 | `components/font/` | Instrument Serif and its licence |
 | `shared/http.ts` | `api`, plus `write` and `message`, used by Brand, Factory and Staff |
@@ -55,6 +56,17 @@ Brand-only classes keep the `brand-` prefix: `brand-flow`, `brand-criteria-field
 - **Quotation form:** a revision starts from the terms already sent. A first quotation starts from the factory profile. The form is keyed on the quotation's timestamp, so the 5-second refresh never resets typed values.
 - **Evidence:** certificates are grouped by production site. Certificates recorded before sites existed are listed under "Whole factory".
 - **Demo labels** are unchanged: sample certificate records, the "Checked in demo" evidence states, the demo login notice and the investor demo footer.
+
+## Workspace skin
+
+Adnan restyled the Brand workspace in `016c1f4` with `features/brand/skin.css`, scoped to Brand. On 25 December 2026 it was shared with Factory so the two workspaces look the same:
+
+- Its rules moved unchanged to `components/desk-skin.css`. Only the scope changed: `.portal-brand.portal-desk` became `.portal.portal-desk`, and the sign-in rules cover `.login-brand` and `.login-factory`. The rules for pages only Brand has (`brand-score`, `brand-product-*`, `brand-breakdown`, `brand-certificate`, `brand-results-summary`) stay in `features/brand/skin.css`.
+- The declarations in `desk.css` that the skin always overrode were removed, so each value is set once. `desk.css` now holds structure, and `desk-skin.css` holds the look.
+- The fixed bar and menu apply only on screens (`@media screen and (min-width: 761px)`), so printing My page lays out the whole page.
+- Two Factory rules on panel bodies and footers now use `.portal.portal-factory` so they win over the skin's panel padding.
+
+Checked: Brand screenshots at 1440 px and 390 px match `016c1f4` pixel for pixel, and every element's computed style, hover state and reduced-motion state is unchanged by the clean-up.
 
 ## Contracts and data
 
