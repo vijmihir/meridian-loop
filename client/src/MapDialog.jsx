@@ -10,7 +10,7 @@ const loadWorld = () => (worldPromise ||= import('world-atlas/countries-50m.json
 }));
 
 
-// The results of one search on a map: numbered pins for the matches, the rest of the network in grey.
+// The results of one search on a map: numbered pins for the matches, small dots for the rest of the network.
 export default function MapDialog({ open, onClose, matches, title }) {
   const ref = useRef(null);
   const [world, setWorld] = useState(null);
@@ -52,7 +52,7 @@ export default function MapDialog({ open, onClose, matches, title }) {
         <div className="map-side">
           <div className="map-head">
             <h2 id="map-title">{title}</h2>
-            <button type="button" className="map-close" onClick={onClose}>Close</button>
+            <button type="button" className="shop-chip" onClick={onClose}>Close</button>
           </div>
           <ol className="map-list">
             {pts.map((m, i) => (
@@ -64,7 +64,7 @@ export default function MapDialog({ open, onClose, matches, title }) {
               </li>
             ))}
           </ol>
-          {matches.length > pts.length && <p className="map-note">{matches.length - pts.length} without a known location are not shown.</p>}
+          {matches.length > pts.length && <p className="shop-fine">{matches.length - pts.length} without a known location are not shown.</p>}
         </div>
         <div className="map-canvas">
           {world === 'failed' ? <div className="map-loading" role="alert">The map could not load. The list on the left has every location.</div>
@@ -73,7 +73,7 @@ export default function MapDialog({ open, onClose, matches, title }) {
               <rect width={W} height={H} className="sea" />
               <g>{world.map((f, i) => <path key={i} d={path(f)} className="land" />)}</g>
               <g>{others.map((m) => { const p = at(m); return inView(p) ? <circle key={m.id} cx={p[0]} cy={p[1]} r="4.5" className="pin-other"><title>{m.name}</title></circle> : null; })}</g>
-              <g>{pts.map((m, i) => { const [x, y] = at(m); return (
+              <g>{pts.map((m, i) => [m, i]).sort((a, b) => (a[1] === active) - (b[1] === active)).map(([m, i]) => { const [x, y] = at(m); return (
                 <g key={m.id} className={`pin ${i === active ? 'is-on' : ''}`} transform={`translate(${x} ${y})`} onClick={() => setActive(i)}>
                   {i === active && <circle r="22" className="pin-halo" />}
                   <circle r="12" className="pin-dot" />
@@ -90,7 +90,7 @@ export default function MapDialog({ open, onClose, matches, title }) {
               {sel.type === 'maker'
                 ? <span className="num">{sel.moq.toLocaleString()} min, {sel.leadTimeDays} days</span>
                 : <span>Wants {sel.need.title.toLowerCase()}</span>}
-              <a className="link" href={`#/${sel.type === 'maker' ? 'm' : 'b'}/${sel.id}`}>Open profile</a>
+              <a className="shop-text" href={`#/${sel.type === 'maker' ? 'm' : 'b'}/${sel.id}`}>Open profile</a>
             </div>
           )}
           <p className="map-credit">Map data: Natural Earth</p>

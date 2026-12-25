@@ -1,5 +1,5 @@
 // Stand-in photographs from Wikimedia Commons, shown until companies add their own.
-// Each is credited where it appears.
+// All are credited in the footer, and a profile's photo also under the picture.
 const thumb = (path, name, w = 1280) => `https://upload.wikimedia.org/wikipedia/commons/thumb/${path}/${name}/${w}px-${name}`;
 const photo = (path, name, o) => ({
   src: thumb(path, name),
@@ -22,6 +22,8 @@ const MATERIAL = [
   [/shirt|dress|outerwear|jacket|tailor|garment|apparel/i, photo('d/d5', 'Bhura_Singh%2C_Tailor_from_Rampura_Jawaharwala%2C_Punjab%2C_India_01.jpg', { alt: 'A tailor at a treadle sewing machine in front of yellow and orange curtains', subject: 'tailoring', credit: 'Gurdeepdali', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Bhura_Singh,_Tailor_from_Rampura_Jawaharwala,_Punjab,_India_01.jpg', position: '50% 45%' })],
 ];
 const CLOTH = photo('6/62', 'Cloth-roll.jpg', { alt: 'Rolls of handwoven striped and checked cotton stacked side by side', subject: 'woven cotton', credit: 'Samanthafara', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Cloth-roll.jpg', position: '45% 55%' });
+
+export const photoCredits = [...MATERIAL.map(([, p]) => p), CLOTH];
 
 // The picture for a company: chosen by what it makes or asks for, never presented as its own.
 export function materialPhoto(text) {

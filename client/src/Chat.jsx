@@ -165,28 +165,23 @@ export default function Chat({ initial, role: startRole = 'brand' }) {
   const last = messages[messages.length - 1];
   const brief = briefOf(convo, messages);
 
+  if (empty) return <Start onSend={send} busy={busy} startRole={startRole} />;
   return (
-    <div className={`chat ${empty ? 'is-empty' : 'has-side'}`}>
+    <div className="wrap chat">
       <div className="chat-main">
-      <div className="chat-scroll">
-        {empty ? <Start onSend={send} busy={busy} startRole={startRole} /> : null}
-        {empty ? null : (
-          <div className="thread" aria-live="polite" aria-busy={busy}>
-            <div className="thread-bar">
-              <button type="button" className="text-btn" onClick={restart}>New conversation</button>
-            </div>
-            <div className="side-inline"><Side brief={brief} shortlist={shortlist} onRemove={toggleSave} onSend={send} busy={busy} compact /></div>
-            {messages.map((m) => m.role === 'user'
-              ? <div key={m.id} className="msg msg-user"><p>{m.text}</p></div>
-              : <Reply key={m.id} m={m} isLast={m === last} onChoose={send} onRetry={() => retry(m)} busy={busy} isSaved={isSaved} onSave={toggleSave} />)}
-            <div className="thread-end" />
-          </div>
-        )}
+      <div className="thread" aria-live="polite" aria-busy={busy}>
+        <div className="thread-bar">
+          <button type="button" className="shop-text" onClick={restart}>New conversation</button>
+        </div>
+        <div className="side-inline"><Side brief={brief} shortlist={shortlist} onRemove={toggleSave} onSend={send} busy={busy} compact /></div>
+        {messages.map((m) => m.role === 'user'
+          ? <div key={m.id} className="msg msg-user"><p>{m.text}</p></div>
+          : <Reply key={m.id} m={m} isLast={m === last} onChoose={send} onRetry={() => retry(m)} busy={busy} isSaved={isSaved} onSave={toggleSave} />)}
       </div>
 
-      {!empty && <div className="composer-wrap">
+      <div className="composer-wrap">
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <label htmlFor="ask" className="visually-hidden">Message the sourcing assistant</label>
+          <label htmlFor="ask" className="sr">Message the sourcing assistant</label>
           <textarea
             id="ask" ref={inputRef} rows={1} value={input} autoComplete="off"
             placeholder="Ask a follow-up"
@@ -194,15 +189,15 @@ export default function Chat({ initial, role: startRole = 'brand' }) {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
           />
           {busy
-            ? <button type="button" className="btn btn-quiet" onClick={() => ctrlRef.current?.abort('stop')}>Stop</button>
-            : <button type="submit" className="btn" disabled={!input.trim()}>Send</button>}
+            ? <button type="button" className="btn btn--line" onClick={() => ctrlRef.current?.abort('stop')}>Stop</button>
+            : <button type="submit" className="btn btn--dark" disabled={!input.trim()}>Send</button>}
         </form>
-        <p className="composer-note">
+        <p className="shop-fine">
           {meta?.answers === 'claude' ? 'Answers by Claude, from company profiles on Meridian Loop.' : 'Answers from company profiles on Meridian Loop.'} Every company in this demo is fictional.
         </p>
-      </div>}
       </div>
-      {!empty && <aside className="side" aria-label="Your brief and shortlist"><Side brief={brief} shortlist={shortlist} onRemove={toggleSave} onSend={send} busy={busy} /></aside>}
+      </div>
+      <aside className="side" aria-label="Your brief and shortlist"><Side brief={brief} shortlist={shortlist} onRemove={toggleSave} onSend={send} busy={busy} /></aside>
     </div>
   );
 }
@@ -224,56 +219,52 @@ function Start({ onSend, busy, startRole }) {
     : { head: 'Find who needs it.', lead: 'Describe what you make. The assistant finds the clothing brands on Meridian Loop asking for it, and what they want.', hint: 'Organic cotton babywear', examples: ['We make waste cotton yarn and fabric', 'Peace silk scarves', 'Recycled polyester, small runs'] };
 
   return (
-    <div className="start">
-      <section className="start-top" aria-labelledby="start-head">
-        <div className="start-inner">
-          <h1 id="start-head">{copy.head}</h1>
-          <p className="start-lead">{copy.lead}</p>
-          <div className="start-roles" role="group" aria-label="I am">
-            <button type="button" aria-pressed={role === 'brand'} onClick={() => setRole('brand')}>I’m a brand</button>
-            <button type="button" aria-pressed={role === 'maker'} onClick={() => setRole('maker')}>I’m a manufacturer</button>
-          </div>
-          <form className="start-ask" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <label htmlFor="start-q" className="visually-hidden">{role === 'brand' ? 'Describe what you need made' : 'Describe what you make'}</label>
-            <input id="start-q" value={text} onChange={(e) => setText(e.target.value)} placeholder={copy.hint} autoComplete="off" />
-            <button type="submit" className="btn" disabled={!text.trim() || busy}>Ask</button>
-          </form>
-          <div className="start-examples" aria-label="Try asking">
-            {copy.examples.map((e) => <button key={e} type="button" onClick={() => ask(e)}>{e}</button>)}
-          </div>
+    <>
+      <section className="wrap start" aria-labelledby="start-head">
+        <h1 id="start-head">{copy.head}</h1>
+        <p className="lede">{copy.lead}</p>
+        <div className="chips" role="group" aria-label="I am">
+          <button type="button" className="shop-chip" aria-pressed={role === 'brand'} onClick={() => setRole('brand')}>I’m a brand</button>
+          <button type="button" className="shop-chip" aria-pressed={role === 'maker'} onClick={() => setRole('maker')}>I’m a manufacturer</button>
+        </div>
+        <form className="ask" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+          <label htmlFor="start-q" className="sr">{role === 'brand' ? 'Describe what you need made' : 'Describe what you make'}</label>
+          <input id="start-q" value={text} onChange={(e) => setText(e.target.value)} placeholder={copy.hint} autoComplete="off" />
+          <button type="submit" className="btn btn--dark" disabled={!text.trim() || busy}>Ask</button>
+        </form>
+        <div className="start-examples" role="group" aria-label="Try asking">
+          {copy.examples.map((e) => <button key={e} type="button" className="shop-text" onClick={() => ask(e)}>{e}</button>)}
         </div>
       </section>
 
-      <div className="start-below">
-        <section className="start-now" aria-labelledby="now-head">
-          <h2 id="now-head">On Meridian Loop now</h2>
-          <dl className="figures">
-            <div><dt>Manufacturers</dt><dd>{makers ? makers.length : ''}</dd></div>
-            <div><dt>Brands</dt><dd>{brands ? brands.length : ''}</dd></div>
-            <div><dt>Countries making</dt><dd>{countries ?? ''}</dd></div>
-            <div><dt>Certification schemes</dt><dd>{schemes ?? ''}</dd></div>
-          </dl>
-          <div className="requests">
-            <h3>Open requests from brands</h3>
-            {!requests ? <div className="skeleton-rows" aria-hidden="true"><i /><i /></div> : (
-              <ul>
-                {requests.map(({ brand, need }) => (
-                  <li key={brand.id + need.title}>
-                    <div>
-                      <b>{need.title}</b>
-                      <span className="where">{brand.name}, {brand.city}</span>
-                    </div>
-                    <span className="num">{need.quantity.toLocaleString()} units</span>
-                    <button type="button" className="text-btn" onClick={() => onSend(`Tell me more about ${brand.name}`, 'maker')}>Ask about this</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-        <p className="origin">Meridian Loop grew out of <a className="link" href="https://srishtipal86.wixsite.com/sustainableindia" rel="noopener">Sustainable India</a>, which set out in 2019 to be the bridge between manufacturers and designers. Every company in this demo is fictional.</p>
-      </div>
-    </div>
+      <section className="shop-band start-now" aria-labelledby="now-head"><div className="wrap">
+        <h2 id="now-head">On Meridian Loop now</h2>
+        <dl className="figures">
+          <div><dt>Manufacturers</dt><dd>{makers ? makers.length : ''}</dd></div>
+          <div><dt>Brands</dt><dd>{brands ? brands.length : ''}</dd></div>
+          <div><dt>Countries making</dt><dd>{countries ?? ''}</dd></div>
+          <div><dt>Certification schemes</dt><dd>{schemes ?? ''}</dd></div>
+        </dl>
+        <div className="box requests">
+          <h3>Open requests from brands</h3>
+          {!requests ? <div className="shop-wait is-rows" aria-hidden="true"><i /><i /><i /><i /></div> : (
+            <ul>
+              {requests.map(({ brand, need }) => (
+                <li key={brand.id + need.title}>
+                  <div>
+                    <b>{need.title}</b>
+                    <span className="where">{brand.name}, {brand.city}</span>
+                  </div>
+                  <span className="num">{need.quantity.toLocaleString()} units</span>
+                  <button type="button" className="shop-text" onClick={() => onSend(`Tell me more about ${brand.name}`, 'maker')}>Ask about this</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <p className="shop-fine">Meridian Loop grew out of <a className="shop-text" href="https://srishtipal86.wixsite.com/sustainableindia" rel="noopener">Sustainable India</a>, which set out in 2019 to be the bridge between manufacturers and designers. Every company in this demo is fictional.</p>
+      </div></section>
+    </>
   );
 }
 
@@ -324,24 +315,24 @@ function Side({ brief, shortlist, onRemove, onSend, busy, compact }) {
             {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
           {brief.topic && <SaveSearch query={[brief.topic, ...(brief.countries || []).map((c) => `in ${c}`), ...(brief.certifications || [])].join(', ')} />}
-          {brief.found != null && <p className="brief-note">{brief.found === 1 ? 'One match meets' : `${brief.found} matches meet`} everything above. Tell the assistant to change any of it.</p>}
+          {brief.found != null && <p className="shop-fine">{brief.found === 1 ? 'One match meets' : `${brief.found} matches meet`} everything above. Tell the assistant to change any of it.</p>}
         </section>
         <section aria-labelledby={`short-head${compact ? '-c' : ''}`}>
           <h2 id={`short-head${compact ? '-c' : ''}`}>Shortlist</h2>
-          {shortlist.length === 0 ? <p className="brief-note">Save companies from the results to compare them or get in touch.</p> : (
+          {shortlist.length === 0 ? <p className="shop-fine">Save companies from the results to compare them or get in touch.</p> : (
             <ul className="short">
               {shortlist.map((c) => (
                 <li key={c.id}>
                   <a href={`#/${c.type === 'maker' ? 'm' : 'b'}/${c.id}`}>{c.name}</a>
                   <span className="where">{c.place}</span>
-                  <button type="button" className="remove" aria-label={`Remove ${c.name} from shortlist`} onClick={() => onRemove(c)}>Remove</button>
+                  <button type="button" className="shop-text" aria-label={`Remove ${c.name} from shortlist`} onClick={() => onRemove(c)}>Remove</button>
                 </li>
               ))}
             </ul>
           )}
-          <div className="btn-row side-actions">
-            {makers.length >= 1 && <a className="btn" href={`#/quotes/new?makers=${makers.slice(0, 8).map((x) => x.id).join(',')}&title=${encodeURIComponent(brief.topic || '')}&qty=${brief.quantity || brief.maxMoq || ''}&certs=${encodeURIComponent((brief.certifications || []).join(', '))}`}>Request quotes from {makers.length === 1 ? 'it' : `all ${Math.min(makers.length, 8)}`}</a>}
-            {makers.length >= 2 && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => onSend(`Compare ${makers.slice(0, 4).map((x) => x.name).join(' and ')}`)}>Compare shortlist</button>}
+          <div className="btn-row">
+            {makers.length >= 1 && <a className="btn btn--dark" href={`#/quotes/new?makers=${makers.slice(0, 8).map((x) => x.id).join(',')}&title=${encodeURIComponent(brief.topic || '')}&qty=${brief.quantity || brief.maxMoq || ''}&certs=${encodeURIComponent((brief.certifications || []).join(', '))}`}>Request quotes from {makers.length === 1 ? 'it' : `all ${Math.min(makers.length, 8)}`}</a>}
+            {makers.length >= 2 && <button type="button" className="btn btn--line" disabled={busy} onClick={() => onSend(`Compare ${makers.slice(0, 4).map((x) => x.name).join(' and ')}`)}>Compare shortlist</button>}
           </div>
         </section>
       </div>
@@ -351,7 +342,7 @@ function Side({ brief, shortlist, onRemove, onSend, busy, compact }) {
 
 function SaveButton({ c, isSaved, onSave }) {
   const on = isSaved(c.id);
-  return <button type="button" className="save" aria-pressed={on} onClick={() => onSave(c)}>{on ? 'Saved' : 'Save'}<span className="visually-hidden"> {c.name}</span></button>;
+  return <button type="button" className="shop-chip save" aria-pressed={on} onClick={() => onSave(c)}>{on ? 'Saved' : 'Save'}<span className="sr"> {c.name}</span></button>;
 }
 
 function Reply({ m, isLast, onChoose, onRetry, busy, isSaved, onSave }) {
@@ -362,7 +353,7 @@ function Reply({ m, isLast, onChoose, onRetry, busy, isSaved, onSave }) {
       {!started && m.pending && (
         <div className="working" role="status">
           <span>Searching manufacturers and brands</span>
-          <div className="skeleton-rows" aria-hidden="true"><i /><i /><i /></div>
+          <div className="shop-wait is-rows" aria-hidden="true"><i /><i /><i /></div>
         </div>
       )}
       {m.parts.map((p, i) => {
@@ -373,25 +364,25 @@ function Reply({ m, isLast, onChoose, onRetry, busy, isSaved, onSave }) {
         return null;
       })}
       {m.error && (
-        <div className="msg-error" role="alert">
+        <div className="notice" role="alert">
           <p>{m.error}</p>
-          {m.retry && <button type="button" className="text-btn" onClick={onRetry}>Try again</button>}
+          {m.retry && <button type="button" className="shop-text" onClick={onRetry}>Try again</button>}
         </div>
       )}
       {isLast && !m.pending && m.choices.length > 0 && (
-        <div className="choices" aria-label="Suggested replies">
-          {m.choices.map((c) => <button key={c} type="button" className="chip" disabled={busy} onClick={() => onChoose(c)}>{c}</button>)}
+        <div className="chips" role="group" aria-label="Suggested replies">
+          {m.choices.map((c) => <button key={c} type="button" className="shop-chip" disabled={busy} onClick={() => onChoose(c)}>{c}</button>)}
         </div>
       )}
     </div>
   );
 }
 
-// Paragraphs with bold names and numbered citations.
+// Paragraphs with bold names and numbered citations. A number stays on the line of the word it follows.
 function Prose({ text, sources }) {
   return text.trim().split(/\n{2,}/).filter(Boolean).map((para, i) => (
     <p key={i} className="prose">
-      {para.split(/(\*\*[^*]+\*\*|\[\d+\])/g).map((part, j) => {
+      {para.replace(/\s+(?=\[\d+\])/g, '').split(/(\*\*[^*]+\*\*|\[\d+\])/g).map((part, j) => {
         if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={j}>{part.slice(2, -2)}</strong>;
         const n = /^\[(\d+)\]$/.exec(part);
         if (n) {
@@ -408,7 +399,7 @@ function Checks({ checks }) {
   if (!checks?.length) return null;
   return (
     <ul className="checks">
-      {checks.map((c) => <li key={c.label} className={c.ok ? 'ok' : 'no'}><span aria-hidden="true">{c.ok ? '✓' : '✕'}</span> {c.label}<span className="visually-hidden">{c.ok ? ', met' : ', not met'}</span></li>)}
+      {checks.map((c) => <li key={c.label}><span className="claim__mark" data-status={c.ok ? 'checked' : undefined} aria-hidden="true" /><span>{c.label}<span className="sr">{c.ok ? ', met' : ', not met'}</span></span></li>)}
     </ul>
   );
 }
@@ -420,29 +411,29 @@ function Results({ r, onChoose, busy, isSaved, onSave }) {
   const close = r.matches.filter((m) => !m.meetsAll);
   const [mapOpen, setMapOpen] = useState(false);
   const row = (m) => { const ph = materialPhoto(makers ? m.summary : `${m.need.title} ${(m.need.materials || []).join(' ')}`); return (
-    <li key={m.id} className="sheet-row">
-      <img className="sheet-thumb" src={ph.src} alt="" loading="lazy" style={{ objectPosition: ph.position }} />
-      <div className="sheet-name">
-        {onChoose
-          ? <button type="button" className="name-btn" disabled={busy} onClick={() => onChoose(`Tell me more about ${m.name}`)}>{m.name}</button>
-          : <a className="name-btn" href={`#/${makers ? 'm' : 'b'}/${m.id}`}>{m.name}</a>}
-        <span className="where">{m.place}</span>
+    <li key={m.id} className="match">
+      <img className="match__pic" src={ph.src} alt="" loading="lazy" style={{ objectPosition: ph.position }} />
+      <div className="match__name">
+        <h3>{onChoose
+          ? <button type="button" className="name" disabled={busy} onClick={() => onChoose(`Tell me more about ${m.name}`)}>{m.name}</button>
+          : <a className="name" href={`#/${makers ? 'm' : 'b'}/${m.id}`}>{m.name}</a>}</h3>
+        <p className="match__where">{m.place}</p>
       </div>
-      <div className="sheet-save"><SaveButton c={{ id: m.id, type: m.type, name: m.name, place: m.place }} isSaved={isSaved} onSave={onSave} /></div>
+      <SaveButton c={{ id: m.id, type: m.type, name: m.name, place: m.place }} isSaved={isSaved} onSave={onSave} />
       {makers ? (
         <>
-          <p className="sheet-what">{m.summary}</p>
-          <dl className="sheet-figs">
+          <p className="match__makes">{m.summary}</p>
+          <dl>
             <div><dt>Minimum order</dt><dd className="num">{m.moq.toLocaleString()}</dd></div>
             <div><dt>Lead time</dt><dd className="num">{m.leadTimeDays} days</dd></div>
             {m.priceRange && <div><dt>From</dt><dd className="num">{fmtMoney(m.priceRange.from)}</dd></div>}
           </dl>
-          {m.certifications.length > 0 && <p className="sheet-certs">{m.certifications.join(', ')}</p>}
+          {m.certifications.length > 0 && <p className="match__certs">{m.certifications.join(', ')}</p>}
         </>
       ) : (
         <>
-          <p className="sheet-what">Wants <b>{m.need.title.toLowerCase()}</b>. {m.need.detail}</p>
-          <dl className="sheet-figs">
+          <p className="match__makes">Wants <b>{m.need.title.toLowerCase()}</b>. {m.need.detail}</p>
+          <dl>
             <div><dt>Quantity</dt><dd className="num">{m.need.quantity.toLocaleString()}</dd></div>
             <div><dt>Target</dt><dd className="num">{m.need.target}</dd></div>
           </dl>
@@ -456,15 +447,15 @@ function Results({ r, onChoose, busy, isSaved, onSave }) {
     <section className="sheet" aria-label={makers ? 'Matching manufacturers' : 'Matching brands'}>
       <div className="sheet-head">
         <h2>{r.matches.length} {makers ? (r.matches.length === 1 ? 'manufacturer' : 'manufacturers') : (r.matches.length === 1 ? 'brand' : 'brands')}</h2>
-        {r.understood.length > 0 && <ul className="tags" aria-label="Your requirements">{r.understood.map((u) => <li key={u} className="tag">{u}</li>)}</ul>}
-        {mapped > 0 && <button type="button" className="map-btn" onClick={() => setMapOpen(true)}>Show on map</button>}
+        {r.understood.length > 0 && <p className="where"><span className="sr">Your requirements: </span>{r.understood.join(', ')}</p>}
+        {mapped > 0 && <button type="button" className="shop-chip" onClick={() => setMapOpen(true)}>Show on map</button>}
       </div>
       <MapDialog open={mapOpen} onClose={() => setMapOpen(false)} matches={[...fits, ...close]} title={`${r.matches.length} ${makers ? 'manufacturers' : 'brands'} for your brief`} />
-      <ol className="sheet-list">{fits.map(row)}</ol>
+      <ol>{fits.map(row)}</ol>
       {close.length > 0 && (
         <>
           {fits.length > 0 && <p className="sheet-divider">Close matches, missing something you asked for</p>}
-          <ol className="sheet-list">{close.map(row)}</ol>
+          <ol>{close.map(row)}</ol>
         </>
       )}
       {r.sources.length > 0 && (
@@ -483,12 +474,12 @@ function ProfileCard({ e, isSaved, onSave }) {
   const href = `#/${e.type === 'maker' ? 'm' : 'b'}/${e.id}`;
   const mail = `mailto:${e.email}?subject=${encodeURIComponent(e.type === 'maker' ? 'Enquiry from Meridian Loop' : `${e.name} on Meridian Loop`)}`;
   return (
-    <section className="spec-card" aria-label={e.name}>
-      <div className="spec-card-head">
+    <section className="box company" aria-label={e.name}>
+      <div>
         <h2>{e.name}</h2>
         <span className="where">{e.type === 'maker' ? 'Manufacturer' : 'Clothing brand'} in {e.place}, since {e.founded}</span>
       </div>
-      <dl className="spec">
+      <dl className="shop-spec">
         {e.type === 'maker' ? (
           <>
             <div><dt>Makes</dt><dd>{e.makes}</dd></div>
@@ -505,9 +496,9 @@ function ProfileCard({ e, isSaved, onSave }) {
         )}
         <div><dt>Contact</dt><dd>{e.contact}, {e.email}</dd></div>
       </dl>
-      <div className="spec-actions">
-        <a className="btn" href={mail}>Email {e.contact.split(' ')[0]}</a>
-        <a className="link" href={href}>Full profile</a>
+      <div className="btn-row">
+        <a className="btn btn--dark" href={mail}>Email {e.contact.split(' ')[0]}</a>
+        <a className="shop-text" href={href}>Full profile</a>
         <SaveButton c={{ id: e.id, type: e.type, name: e.name, place: e.place }} isSaved={isSaved} onSave={onSave} />
       </div>
     </section>
@@ -524,8 +515,8 @@ function Compare({ rows }) {
     ['Certifications', (r) => r.certifications.join(', ') || 'None listed'],
   ];
   return (
-    <div className="compare-wrap" role="region" aria-label="Comparison" tabIndex={0}>
-      <table className="compare">
+    <div className="shop-table" role="region" aria-label="Comparison" tabIndex={0}>
+      <table className="compare" style={{ '--n': rows.length }}>
         <thead><tr><td />{rows.map((r) => <th key={r.id} scope="col"><a href={`#/m/${r.id}`}>{r.name}</a></th>)}</tr></thead>
         <tbody>{fields.map(([label, get]) => <tr key={label}><th scope="row">{label}</th>{rows.map((r) => <td key={r.id}>{get(r)}</td>)}</tr>)}</tbody>
       </table>
@@ -542,5 +533,5 @@ function SaveSearch({ query }) {
     if (!user) { notify('Sign in to save searches and get alerts.'); window.location.hash = `/signin?next=${encodeURIComponent('/')}`; return; }
     try { await api.post('/me/saved', { query }); setSaved(true); notify('Saved. New matches arrive in your inbox.'); } catch (e) { notify(e.message); }
   }
-  return <button type="button" className="text-btn" onClick={save} disabled={saved}>{saved ? 'Search saved for alerts' : 'Alert me to new matches'}</button>;
+  return <button type="button" className="shop-text" onClick={save} disabled={saved}>{saved ? 'Search saved for alerts' : 'Alert me to new matches'}</button>;
 }

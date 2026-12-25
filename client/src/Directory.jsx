@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { go } from './App.jsx';
 import { materialPhoto } from './photos.js';
 import MapDialog from './MapDialog.jsx';
+import { Loading, Segment } from './parts.jsx';
 
 const place = (x) => (x.city === x.country ? x.city : `${x.city}, ${x.country}`);
 
@@ -43,59 +44,52 @@ export default function Directory({ tab }) {
       <div className="page-head">
         <div>
           <h1>Directory</h1>
-          <p>{makers && brands ? `${makers.length} manufacturers and ${brands.length} brands on Meridian Loop.` : 'Everyone on Meridian Loop.'}</p>
+          <p className="lede">{makers && brands ? `${makers.length} manufacturers and ${brands.length} brands on Meridian Loop.` : 'Everyone on Meridian Loop.'}</p>
         </div>
-        <div className="toggle" role="group" aria-label="Show">
-          <button type="button" aria-pressed={tab === 'makers'} onClick={() => go('/directory')}>Manufacturers</button>
-          <button type="button" aria-pressed={tab === 'brands'} onClick={() => go('/directory?tab=brands')}>Brands</button>
-        </div>
+        <Segment label="Show" options={[['makers', 'Manufacturers'], ['brands', 'Brands']]} value={tab} onChoose={(k) => go(k === 'brands' ? '/directory?tab=brands' : '/directory')} />
       </div>
 
       <div className="dir-tools">
-        <label className="dir-search">
-          <span className="visually-hidden">Filter the directory</span>
-          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'brands' ? 'Filter by name, product or city' : 'Filter by name, material or certification'} />
+        <label className="field">
+          <span className="sr">Filter the directory</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'brands' ? 'Filter by name, product or city' : 'Filter by name, material or certification'} />
         </label>
-        {shown.length > 0 && <button type="button" className="map-btn" onClick={() => setMapOpen(true)}>Show {shown.length} on map</button>}
+        {shown.length > 0 && <button type="button" className="shop-chip" onClick={() => setMapOpen(true)}>Show {shown.length} on map</button>}
       </div>
-      <div className="filters" role="group" aria-label="Country">
-        {countries.map((c) => <button type="button" key={c} className="filter" aria-pressed={country === c} onClick={() => setCountry(c)}>{c}</button>)}
+      <div className="shop-types" role="group" aria-label="Country">
+        {countries.map((c) => <button type="button" key={c} className="shop-chip" aria-pressed={country === c} onClick={() => setCountry(c)}>{c}</button>)}
       </div>
-      {tab !== 'brands' && <div className="filters" role="group" aria-label="Only show">
-        {[['checked', 'Certificates checked'], ['dpp', 'Passport-ready'], ['whatsapp', 'On WhatsApp'], ['small', 'Runs of 100 or fewer']].map(([k, label]) => <button type="button" key={k} className="filter filter--flag" aria-pressed={only.includes(k)} onClick={() => flip(k)}>{label}</button>)}
+      {tab !== 'brands' && <div className="shop-filters" role="group" aria-label="Only show">
+        {[['checked', 'Certificates checked'], ['dpp', 'Passport-ready'], ['whatsapp', 'On WhatsApp'], ['small', 'Runs of 100 or fewer']].map(([k, label]) => <button type="button" key={k} className="shop-chip" aria-pressed={only.includes(k)} onClick={() => flip(k)}>{label}</button>)}
       </div>}
 
       {error && !list ? (
-        <div className="notice" role="alert"><p>{error}</p><button type="button" className="text-btn" onClick={load}>Try again</button></div>
-      ) : !list ? <div className="skeleton" /> : shown.length === 0 ? (
+        <div className="notice" role="alert"><p>{error}</p><button type="button" className="shop-text" onClick={load}>Try again</button></div>
+      ) : !list ? <Loading rows={8} /> : shown.length === 0 ? (
         <div className="empty-state">
           <p>Nobody matches “{q}”{country !== 'All' ? ` in ${country}` : ''}.</p>
-          <button type="button" className="text-btn" onClick={() => { setQ(''); setCountry('All'); }}>Clear the filters</button>
+          <button type="button" className="shop-text" onClick={() => { setQ(''); setCountry('All'); }}>Clear the filters</button>
         </div>
       ) : (
-        <div className="grid">
+        <div className="dir-grid">
           {shown.map((x) => {
             const ph = materialPhoto(tab === 'brands' ? x.needs.map((n) => n.title).join(' ') : `${x.makes} ${x.materials.join(' ')}`);
             return tab === 'brands' ? (
-              <a key={x.id} className="card card-photo" href={`#/b/${x.id}`}>
-                <img src={ph.src} alt="" loading="lazy" style={{ objectPosition: ph.position }} />
-                <div className="card-body">
-                  <h3>{x.name}</h3>
-                  <span className="where">{place(x)}</span>
-                  <p>{x.sells}</p>
-                  <div className="tags">{x.needs.slice(0, 2).map((n) => <span key={n.title} className="pill">Wants {n.title.toLowerCase()}</span>)}</div>
-                </div>
+              <a key={x.id} className="tile tile--wide" href={`#/b/${x.id}`}>
+                <div className="tile__media"><img src={ph.src} alt="" loading="lazy" style={{ objectPosition: ph.position }} /></div>
+                <div className="tile__head"><h2><span>{x.name}</span></h2></div>
+                <p className="tile__facts">{place(x)}</p>
+                <p>{x.sells}</p>
+                <ul className="tile__facts">{x.needs.slice(0, 2).map((n) => <li key={n.title}>Wants {n.title.toLowerCase()}</li>)}</ul>
               </a>
             ) : (
-              <a key={x.id} className="card card-photo" href={`#/m/${x.id}`}>
-                <img src={ph.src} alt="" loading="lazy" style={{ objectPosition: ph.position }} />
-                <div className="card-body">
-                  <h3>{x.name}</h3>
-                  <span className="where">{place(x)}</span>
-                  <p>{x.makes}</p>
-                  <p className="card-figs"><span className="num">{x.moq.toLocaleString()}</span> min, <span className="num">{x.leadTimeDays}</span> days</p>
-                  <div className="tags">{x.certifications.slice(0, 3).map((c) => <span key={c.name} className="pill plain">{c.name}</span>)}</div>
-                </div>
+              <a key={x.id} className="tile tile--wide" href={`#/m/${x.id}`}>
+                <div className="tile__media"><img src={ph.src} alt="" loading="lazy" style={{ objectPosition: ph.position }} /></div>
+                <div className="tile__head"><h2><span>{x.name}</span></h2></div>
+                <p className="tile__facts">{place(x)}</p>
+                <p>{x.makes}</p>
+                <p className="tile__facts"><span className="num">{x.moq.toLocaleString()}</span> min, <span className="num">{x.leadTimeDays}</span> days</p>
+                {x.certifications.length > 0 && <p className="tile__facts">{x.certifications.slice(0, 3).map((c) => c.name).join(', ')}</p>}
               </a>
             );
           })}

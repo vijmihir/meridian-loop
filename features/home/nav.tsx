@@ -5,9 +5,9 @@ const links = [['Shop', '/shop'], ['Brands', '#brands'], ['Makers', '#makers'], 
 
 /** Fixed header. It turns light or dark with whichever section sits under it, and below 900px the links move into a full-screen menu.
  *  Away from the homepage (`at`) it starts light, and the section links lead back there. */
-export function Nav({ at }: { at?: 'shop' | 'site' }) {
-  const to = (href: string) => at && href.startsWith('#') ? '/' + href : href;
-  const current = (href: string) => at === 'shop' && href === '/shop' ? 'page' as const : undefined;
+export function Nav({ at }: { at?: 'shop' | 'assistant' | 'site' }) {
+  const to = (href: string) => !at ? href : href.startsWith('#') ? '/' + href : href === '/app.html' ? '/app.html#/' : href;
+  const current = (href: string) => href === (at === 'shop' ? '/shop' : at === 'assistant' ? '/app.html' : '') ? 'page' as const : undefined;
   const [open, setOpen] = useState(false);
   const bar = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
 
@@ -42,7 +42,7 @@ export function Nav({ at }: { at?: 'shop' | 'site' }) {
       <nav className="nav__links" aria-label="Main">
         {links.map(([name, href]) => <a key={name} href={to(href)} aria-current={current(href)}>{name}</a>)}
       </nav>
-      <a className="btn btn--solid nav__cta" href="/app.html">Ask the assistant</a>
+      <a className="btn btn--solid nav__cta" href={to('/app.html')} aria-current={current('/app.html')}>Ask the assistant</a>
       <a className="nav__shop" href="/shop" aria-current={current('/shop')}>Shop</a>
       <button ref={toggle} className="nav__toggle" type="button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
         <span className="nav__bars" aria-hidden="true"><i /><i /></span>

@@ -1,8 +1,9 @@
-/* The shop, the public directories and the demo merchant. Colours, type, buttons, links, header and footer are the homepage's
-   (features/home/home.css, loaded by features/site/root.tsx). This sheet adds what a shop needs on top of them.
+/* The shop, the public directories, the demo merchant and the assistant page. Colours, type, buttons, links, header and footer are
+   the homepage's (features/home/home.css, loaded by features/site/root.tsx). This sheet adds what those pages need on top of them.
+   What only the assistant page needs is in client/src/styles.css.
    Names are set in the serif, facts in the sans. Choices are pills, typing happens on a line, pictures and sheets stay square. */
 
-/* Around the shop: the page starts light, and the header is already in place for someone coming from the homepage. */
+/* Away from the homepage the page starts light, and the header is already in place for someone coming from there. */
 html:root { background: var(--ivory); }
 header.nav { animation: none; }
 /* Sizes, prices and forms pass under the bar here, so it is solid behind the words and only its lower edge fades. */
@@ -11,6 +12,7 @@ header.nav::before { background: linear-gradient(var(--ink-2) 78%, rgba(29, 24, 
 @media (max-width: 899px) { .nav { gap: min(2rem, 10vw); } .nav .nav__logo { font-size: min(1.55rem, 7.8vw); white-space: nowrap; } .nav .nav__shop { font-size: min(0.95rem, 4.8vw); } }
 .nav .nav__links a[aria-current] { background-size: 100% 1px; }
 .nav .nav__shop[aria-current] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.nav[data-tone] .nav__cta[aria-current] { border-color: currentColor; background: transparent; color: inherit; }
 
 .shop { --gap: clamp(1rem, 1.7vw, 1.5rem); --room: clamp(4.5rem, 9vw, 8rem); --rule: rgba(21, 18, 15, 0.5); --edge-line: rgba(21, 18, 15, 0.3); --red: #a52a1a; padding-block: var(--nav) var(--room); overflow-wrap: break-word; }
 .shop:has(> .shop-band:last-child) { padding-bottom: 0; }
@@ -122,8 +124,8 @@ header.nav::before { background: linear-gradient(var(--ink-2) 78%, rgba(29, 24, 
 .shop .shop-more > span { font-weight: 400; }
 .shop .shop-chip { position: relative; display: inline-flex; max-width: 100%; cursor: pointer; }
 .shop .shop-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.shop .shop-chip > span, .shop .shop-pop > summary, .shop .shop-select select { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-height: 44px; padding: 0.35rem 1.15rem; border: 1px solid var(--edge-line); border-radius: 999px; background-color: transparent; color: var(--ink); font: 500 0.88rem/1.15 var(--sans); transition: background-color 220ms var(--out), color 220ms var(--out), border-color 220ms var(--out); }
-.shop .shop-chip :checked + span, .shop .shop-chip[aria-current] > span { border-color: var(--ink); background-color: var(--ink); color: var(--ivory); }
+.shop .shop-chip > span, .shop button.shop-chip, .shop .shop-pop > summary, .shop .shop-select select { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-height: 44px; padding: 0.35rem 1.15rem; border: 1px solid var(--edge-line); border-radius: 999px; background-color: transparent; color: var(--ink); font: 500 0.88rem/1.15 var(--sans); transition: background-color 220ms var(--out), color 220ms var(--out), border-color 220ms var(--out); }
+.shop .shop-chip :checked + span, .shop .shop-chip[aria-current] > span, .shop .shop-chip[aria-pressed="true"] { border-color: var(--ink); background-color: var(--ink); color: var(--ivory); }
 .shop :is(.shop-chip, .shop-segment, .shop-bodies) :focus-visible + span { outline: 2px solid var(--clay); outline-offset: 3px; }
 .shop .shop-select { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; max-width: 100%; }
 .shop .shop-select select { padding-right: 2.6rem; background-position: right 1.1rem center; appearance: none; text-overflow: ellipsis; }
@@ -156,6 +158,7 @@ header.nav::before { background: linear-gradient(var(--ink-2) 78%, rgba(29, 24, 
 .shop .shop-order > .btn { width: 100%; margin-bottom: -0.75rem; }
 .shop .btn:disabled { opacity: 0.45; cursor: default; }
 .shop .btn--dark:disabled { background: var(--ink); }
+.shop .btn--line { border-color: var(--edge-line); }
 .shop .shop-sizes { display: grid; justify-items: start; gap: 0.9rem; }
 .shop .shop-sizes fieldset > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .shop .shop-sizes .shop-chip > span { min-width: 56px; }
@@ -164,7 +167,7 @@ header.nav::before { background: linear-gradient(var(--ink-2) 78%, rgba(29, 24, 
 .shop :is(.shop-segment, .shop-bodies) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .shop .shop-segment input { inset: -4px 0; height: calc(100% + 8px); }
 .shop .shop-segment span { display: grid; place-items: center; height: 100%; min-height: 40px; padding: 0.25rem 0.5rem; border-radius: 999px; font-size: 0.92rem; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color 220ms var(--out); }
-.shop .shop-segment :checked + span { background: var(--paper); }
+.shop .shop-segment :is(:checked + span, [aria-pressed="true"] > span) { background: var(--paper); }
 .shop .shop-claims { margin-top: clamp(2.5rem, 4vw, 3.5rem); }
 .shop .shop-claims header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--ink); }
 .shop .shop-claims h2 { font-size: 1.85rem; }
@@ -176,7 +179,8 @@ header.nav::before { background: linear-gradient(var(--ink-2) 78%, rgba(29, 24, 
 .shop .shop-spec > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 0.25rem var(--gap); padding-block: 1rem; border-top: 1px solid var(--line); }
 .shop .shop-spec > div:last-child { border-bottom: 1px solid var(--line); }
 .shop .shop-spec dt { color: var(--muted); }
-.shop .shop-table { overflow-x: auto; container-type: inline-size; }
+/* Positioned, so text for screen readers scrolls with its cell and cannot widen the page. */
+.shop .shop-table { position: relative; overflow-x: auto; container-type: inline-size; }
 .shop .shop-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .shop .shop-table :is(th, td) { padding: 1rem 1rem 1rem 0; border-block: 1px solid var(--line); text-align: left; font-weight: 400; }
 .shop .shop-table tr > :last-child { padding-right: 0; }
@@ -245,7 +249,7 @@ header.nav::before { background: linear-gradient(var(--ink-2) 78%, rgba(29, 24, 
 .shop .is-directory .shop-types { grid-column: auto; padding: 0; border: 0; }
 .shop .is-directory p { justify-self: end; color: var(--muted); font-size: 0.9rem; }
 .shop .shop-rows { border-top: 1px solid var(--ink); }
-.shop .shop-rows a { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr); align-items: baseline; gap: 0 var(--gap); padding-block: 1rem; border-bottom: 1px solid var(--line); }
+.shop .shop-rows :is(a, button) { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr); align-items: baseline; gap: 0 var(--gap); width: 100%; padding-block: 1rem; border-bottom: 1px solid var(--line); text-align: left; }
 .shop .shop-rows strong { font: 500 1.5rem/1.15 var(--display); letter-spacing: -0.02em; }
 .shop .shop-rows span { color: var(--muted); font-size: 0.95rem; }
 .shop .shop-rows span:last-child { text-align: right; }
@@ -269,9 +273,9 @@ header.nav::before { background: linear-gradient(var(--ink-2) 78%, rgba(29, 24, 
 @media (hover: hover) and (pointer: fine) {
   .shop a.tile:hover .tile__media img { transform: scale(1.03); }
   .shop a.tile:hover .tile__head :is(h2, h3) > span, .shop .shop-bar nav a:hover { background-size: 100% 1px; }
-  .shop .shop-chip:hover > span, .shop .shop-pop > summary:hover, .shop .shop-select select:hover, .shop .shop-bodies label:hover span { border-color: var(--ink); }
+  .shop .shop-chip:hover > span, .shop button.shop-chip:hover, .shop .btn--line:hover, .shop .shop-pop > summary:hover, .shop .shop-select select:hover, .shop .shop-bodies label:hover span { border-color: var(--ink); }
   .shop :is(.shop-text, :where(.shop-claims header, .shop-buy > p:first-child) a):hover { color: var(--clay); }
-  .shop :is(.shop-rows a:hover strong, .shop-crumbs a:hover) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .shop :is(.shop-rows :is(a, button):hover strong, .shop-crumbs a:hover) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .shop .shop-pop > div label:hover { background: var(--ivory); }
 }
 @media (max-width: 1279px) {
@@ -313,7 +317,7 @@ header.nav::before { background: linear-gradient(var(--ink-2) 78%, rgba(29, 24, 
   .shop .shop-types { flex-wrap: nowrap; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); overflow-x: auto; scrollbar-width: none; }
   .shop .is-directory .shop-types { margin: 0; padding: 0; }
   .shop .shop-tools.is-directory, .shop .shop-wait.is-split { grid-template-columns: minmax(0, 1fr); }
-  .shop .shop-rows a { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  .shop .shop-rows :is(a, button) { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
   .shop .shop-rows span:last-child { text-align: left; }
 }
 @media (max-width: 479px) {

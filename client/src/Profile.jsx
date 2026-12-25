@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, fmtMoney, certLabel } from './api.js';
 import { go, useApp } from './App.jsx';
 import { materialPhoto } from './photos.js';
+import { CertState, Loading, State } from './parts.jsx';
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not given');
 const place = (x) => (x.city === x.country ? x.city : `${x.city}, ${x.country}`);
@@ -28,9 +29,9 @@ export default function Profile({ kind, id }) {
     setChecking('');
   }
 
-  const back = <a className="back" href="#" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : (window.location.hash = '/'); }}>Back</a>;
-  if (error) return <div className="wrap">{back}<p className="notice">{error}</p></div>;
-  if (!p) return <div className="wrap">{back}<div className="skeleton" /></div>;
+  const back = <p className="shop-crumbs"><a href="#" onClick={(e) => { e.preventDefault(); history.length > 1 ? history.back() : (window.location.hash = '/'); }}>Back</a></p>;
+  if (error) return <div className="wrap">{back}<div className="shop-note" role="alert"><h1>{error}</h1></div></div>;
+  if (!p) return <div className="wrap">{back}<Loading /></div>;
 
   const subject = kind === 'maker' ? 'Enquiry from Meridian Loop' : `${p.name} on Meridian Loop`;
   const canCheck = user && (user.role === 'team' || user.id === id);
@@ -41,26 +42,26 @@ export default function Profile({ kind, id }) {
       <div className="profile-head">
         <div>
           <h1>{p.name}</h1>
-          <p className="where">{kind === 'maker' ? 'Manufacturer' : 'Clothing brand'} in {place(p)}, since {p.founded}</p>
+          <p className="muted">{kind === 'maker' ? 'Manufacturer' : 'Clothing brand'} in {place(p)}, since {p.founded}</p>
           {kind === 'maker' && (
-            <div className="tags">
-              {p.dppReady && <span className="pill">Passport-ready</span>}
-              {p.certifications.some((c) => certState(c) === 'checked') && <span className="pill">Certificates checked</span>}
-              {p.certifications.some((c) => ['expired', 'not-found'].includes(certState(c))) && <span className="pill pill--warn">A certificate needs attention</span>}
-              {p.whatsapp && <span className="pill plain">Replies on WhatsApp</span>}
+            <div className="states">
+              {p.dppReady && <State mark="checked">Passport-ready</State>}
+              {p.certifications.some((c) => certState(c) === 'checked') && <State mark="checked">Certificates checked</State>}
+              {p.certifications.some((c) => ['expired', 'not-found'].includes(certState(c))) && <State alert>A certificate needs attention</State>}
+              {p.whatsapp && <State>Replies on WhatsApp</State>}
             </div>
           )}
-          <p className="about">{p.about}</p>
+          <p className="lede">{p.about}</p>
         </div>
-        <aside className="contact" aria-label="Contact">
-          <span className="label">Contact</span>
+        <aside className="box contact" aria-label="Contact">
+          <span className="where">Contact</span>
           <b>{p.contact}</b>
-          {kind === 'maker' && p.languages && <span className="muted">Speaks {p.languages.join(', ')}</span>}
+          {kind === 'maker' && p.languages && <span className="where">Speaks {p.languages.join(', ')}</span>}
           <div className="btn-row">
-            {kind === 'maker' && user?.role === 'brand' && <a className="btn" href={quoteHref}>Request a quote</a>}
-            {kind === 'maker' && !user && <a className="btn" href={`#/signin?next=${encodeURIComponent(quoteHref.slice(1))}`}>Sign in to request a quote</a>}
-            {p.email && <a className={kind === 'maker' && user?.role !== 'maker' ? 'btn btn-quiet' : 'btn'} href={`mailto:${p.email}?subject=${encodeURIComponent(subject)}`} onClick={() => track('enquiry', id)}>Email {p.contact.split(' ')[0]}</a>}
-            {kind === 'maker' && p.whatsapp && <a className="link" href={`#/whatsapp?as=${id}`}>Ask on WhatsApp</a>}
+            {kind === 'maker' && user?.role === 'brand' && <a className="btn btn--dark" href={quoteHref}>Request a quote</a>}
+            {kind === 'maker' && !user && <a className="btn btn--dark" href={`#/signin?next=${encodeURIComponent(quoteHref.slice(1))}`}>Sign in to request a quote</a>}
+            {p.email && <a className={kind === 'maker' && user?.role !== 'maker' ? 'btn btn--line' : 'btn btn--dark'} href={`mailto:${p.email}?subject=${encodeURIComponent(subject)}`} onClick={() => track('enquiry', id)}>Email {p.contact.split(' ')[0]}</a>}
+            {kind === 'maker' && p.whatsapp && <a className="shop-text" href={`#/whatsapp?as=${id}`}>Ask on WhatsApp</a>}
           </div>
         </aside>
       </div>
@@ -68,10 +69,10 @@ export default function Profile({ kind, id }) {
         const ph = materialPhoto(kind === 'maker' ? `${p.makes} ${p.materials.join(' ')}` : p.needs.map((n) => `${n.title} ${n.materials.join(' ')}`).join(' '));
         const own = docs.find((d) => d.kind === 'photo' && d.type.startsWith('image/'));
         return own ? (
-          <figure className="photo"><div className="photo-frame"><img src={`/api/documents/${own.id}`} alt={own.name} /></div><figcaption>{own.name}</figcaption></figure>
+          <figure className="photo"><div className="shop-photo"><img src={`/api/documents/${own.id}`} alt={own.name} /></div><figcaption>{own.name}</figcaption></figure>
         ) : (
           <figure className="photo">
-            <div className="photo-frame" data-slot="company"><img src={ph.src} srcSet={ph.srcSet} sizes="(min-width: 72rem) 68rem, 100vw" alt={ph.alt} style={{ objectPosition: ph.position }} /></div>
+            <div className="shop-photo" data-slot="company"><img src={ph.src} srcSet={ph.srcSet} sizes="(min-width: 90rem) 83rem, 100vw" alt={ph.alt} style={{ objectPosition: ph.position }} /></div>
             <figcaption>Stand-in photograph of {ph.subject}, shown until {p.name} adds its own. Photo: <a href={ph.page} rel="noopener">{ph.credit}</a>, {ph.license}.</figcaption>
           </figure>
         );
@@ -81,7 +82,7 @@ export default function Profile({ kind, id }) {
         <>
           <section className="section">
             <h2>What they make and on what terms</h2>
-            <dl className="spec">
+            <dl className="shop-spec">
               <div><dt>Products</dt><dd>{p.makes}</dd></div>
               <div><dt>Materials</dt><dd>{p.materials.join(', ')}</dd></div>
               <div><dt>Processes</dt><dd>{p.processes.length ? p.processes.join(', ') : 'Not listed'}</dd></div>
@@ -96,21 +97,21 @@ export default function Profile({ kind, id }) {
           {p.traceability && (
             <section className="section">
               <h2>Traceability, fibre to garment</h2>
-              <ol className="trace">{p.traceability.map((t) => <li key={t.stage} className={`trace--${t.level}`}><b>{t.stage}</b><span>{LEVEL[t.level]}</span></li>)}</ol>
-              <p className="muted small">{p.dppReady ? 'Every stage is documented and a fibre certificate is confirmed in its register, so this manufacturer can supply the data an EU digital product passport needs.' : 'Not every stage is documented yet, so a digital product passport would have gaps.'}</p>
+              <ol className="trace">{p.traceability.map((t) => <li key={t.stage}><b>{t.stage}</b><State mark={t.level === 'documented' ? 'checked' : undefined}>{LEVEL[t.level]}</State></li>)}</ol>
+              <p className="shop-fine">{p.dppReady ? 'Every stage is documented and a fibre certificate is confirmed in its register, so this manufacturer can supply the data an EU digital product passport needs.' : 'Not every stage is documented yet, so a digital product passport would have gaps.'}</p>
             </section>
           )}
           {p.certifications.length > 0 && (
             <section className="section">
               <h2>Certificates</h2>
-              <table className="cert-table">
-                <thead><tr><th>Standard</th><th>Issued by</th><th>Valid until</th><th>Status</th>{canCheck && <th><span className="visually-hidden">Action</span></th>}</tr></thead>
+              <div className="shop-table"><table className="certs">
+                <thead><tr><th>Standard</th><th>Issued by</th><th>Valid until</th><th>Status</th>{canCheck && <th><span className="sr">Action</span></th>}</tr></thead>
                 <tbody>{p.certifications.map((c) => { const st = certState(c); return (
                   <tr key={c.name}><td>{c.name}</td><td>{c.issuer}</td><td>{fmtDate(c.validUntil)}</td>
-                    <td><span className={`cert-chip cert-chip--${st}`}>{certLabel[st]}</span>{c.check?.on && st !== 'expired' && <span className="where"> {fmtDate(c.check.on)}</span>}</td>
-                    {canCheck && <td>{c.siteId ? <a href={user.role === 'team' ? '/staff' : '/factory/certificates'}>Site evidence</a> : st !== 'expired' && <button type="button" className="text-btn" disabled={checking === c.name} onClick={() => check(c.name)}>{checking === c.name ? 'Checking' : 'Check demo record'}</button>}</td>}
+                    <td><CertState state={st}>{certLabel[st]}{c.check?.on && st !== 'expired' && <span className="where"> {fmtDate(c.check.on)}</span>}</CertState></td>
+                    {canCheck && <td>{c.siteId ? <a className="shop-text" href={user.role === 'team' ? '/staff' : '/factory/certificates'}>Site evidence</a> : st !== 'expired' && <button type="button" className="shop-text" disabled={checking === c.name} onClick={() => check(c.name)}>{checking === c.name ? 'Checking' : 'Check demo record'}</button>}</td>}
                   </tr>); })}</tbody>
-              </table>
+              </table></div>
             </section>
           )}
         </>
@@ -120,19 +121,19 @@ export default function Profile({ kind, id }) {
             <h2>What they’re looking for</h2>
             <div className="needs">
               {p.needs.map((n) => (
-                <article key={n.title} className="need">
+                <article key={n.title} className="match">
                   <h3>{n.title}</h3>
-                  {n.detail && <p>{n.detail}</p>}
-                  <p className="facts"><span>Quantity <b>{n.quantity.toLocaleString()}</b></span><span>Target <b>{n.target}</b></span>{n.countries.length > 0 && <span>Prefers <b>{n.countries.join(', ')}</b></span>}</p>
-                  {(n.materials.length > 0 || n.certifications.length > 0) && <div className="tags">{[...n.materials, ...n.certifications].map((t) => <span key={t} className="pill plain">{t}</span>)}</div>}
-                  <a className="link" href={`#/?q=${encodeURIComponent(`${n.title}, ${n.quantity} units${n.certifications.length ? `, ${n.certifications.join(' ')}` : ''}`)}`}>Find manufacturers for this</a>
+                  {n.detail && <p className="match__makes">{n.detail}</p>}
+                  <dl><div><dt>Quantity</dt><dd className="num">{n.quantity.toLocaleString()}</dd></div><div><dt>Target</dt><dd className="num">{n.target}</dd></div>{n.countries.length > 0 && <div><dt>Prefers</dt><dd>{n.countries.join(', ')}</dd></div>}</dl>
+                  {(n.materials.length > 0 || n.certifications.length > 0) && <p className="where">{[...n.materials, ...n.certifications].join(', ')}</p>}
+                  <a className="shop-text" href={`#/?q=${encodeURIComponent(`${n.title}, ${n.quantity} units${n.certifications.length ? `, ${n.certifications.join(' ')}` : ''}`)}`}>Find manufacturers for this</a>
                 </article>
               ))}
             </div>
           </section>
           <section className="section">
             <h2>About the brand</h2>
-            <dl className="spec">
+            <dl className="shop-spec">
               <div><dt>Sells</dt><dd>{p.sells}</dd></div>
               {p.values.length > 0 && <div><dt>Cares about</dt><dd>{p.values.join(', ')}</dd></div>}
             </dl>
@@ -142,7 +143,7 @@ export default function Profile({ kind, id }) {
       {docs.length > 0 && (
         <section className="section">
           <h2>Documents</h2>
-          <ul className="doc-list">{docs.map((d) => <li key={d.id}><a href={`/api/documents/${d.id}`} target="_blank" rel="noopener">{d.name}</a><span className="where">{d.kind}</span></li>)}</ul>
+          <ul className="doc-list">{docs.map((d) => <li key={d.id}><a className="shop-text" href={`/api/documents/${d.id}`} target="_blank" rel="noopener">{d.name}</a><span className="where">{d.kind}</span></li>)}</ul>
         </section>
       )}
     </div>

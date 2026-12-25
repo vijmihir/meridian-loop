@@ -1,5 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { Nav } from '../../features/home/nav';
+import { Footer } from '../../features/site/footer';
 import { api, track } from './api.js';
+import { photoCredits } from './photos.js';
 import Chat from './Chat.jsx';
 import Profile from './Profile.jsx';
 import Directory from './Directory.jsx';
@@ -13,7 +16,8 @@ import WhatsApp from './WhatsApp.jsx';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
-export const go = (to) => { window.location.hash = to; window.scrollTo({ top: 0 }); };
+export const toTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
+export const go = (to) => { window.location.hash = to; toTop(); };
 
 // Hash routes: #/ (assistant), #/directory, #/m/:id, #/b/:id, #/join, #/signin, #/account, #/quotes[/new|/:id],
 // #/inbox, #/metrics, #/whatsapp
@@ -23,7 +27,16 @@ function useRoute() {
     return { parts: path.split('/').filter(Boolean), params: new URLSearchParams(qs) };
   };
   const [route, setRoute] = useState(read);
-  useEffect(() => { const on = () => setRoute(read()); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
+  // A screen opens at its top, also from a link in the footer. Back and Forward leave your place to the browser.
+  useEffect(() => {
+    const nav = window.navigation;
+    let back = false;
+    // A link to the screen you are on changes no address, so it is caught here.
+    const moving = (e) => { if (e.hashChange) back = e.navigationType === 'traverse'; if (e.navigationType === 'replace' && e.userInitiated && e.destination.url === window.location.href) toTop(); };
+    const on = () => { if (!back) toTop(); back = false; setRoute(read()); };
+    nav?.addEventListener('navigate', moving); window.addEventListener('hashchange', on);
+    return () => { nav?.removeEventListener('navigate', moving); window.removeEventListener('hashchange', on); };
+  }, []);
   return route;
 }
 
@@ -56,24 +69,25 @@ export default function App() {
     try { await api.post('/reset'); notify('Demo reset.'); go('/'); refreshUnread(); } catch (e) { notify(e.message); }
   }
 
+  // The header's skip link points at #main, which would read as the name of a screen here, so it only moves the focus.
+  const skip = (e) => { if (e.target.closest('.skip')) { e.preventDefault(); document.getElementById('main').focus(); } };
+
   const ctx = { meta, notify, user, setUser, refreshSession, unread, refreshUnread, track, refreshMeta: () => api.get('/meta').then(setMeta) };
   return (
     <Ctx.Provider value={ctx}>
-      <header className="header">
-        <div className="bar">
-          <a className="brand" href="/" aria-label="Meridian Loop home"><span className="mark-dots" aria-hidden="true" />Meridian Loop</a>
-          <nav className="nav" aria-label="Main">
+      <div onClick={skip}><Nav at={onChat ? 'assistant' : 'site'} /></div>
+      <main id="main" tabIndex={-1} data-tone="light"><div className="shop market">
+        <div className="shop-bar"><div className="wrap">
+          <nav aria-label="Marketplace">
             <a href="#/" aria-current={here('chat')}>Assistant</a>
             <a href="#/directory" aria-current={here('directory')}>Directory</a>
             {user && user.role !== 'team' && <a href="#/quotes" aria-current={here('quotes')}>Quotes</a>}
-            {user && <a href="#/inbox" aria-current={here('inbox')} className="nav-inbox">Inbox{unread > 0 && <span className="count" aria-label={`${unread} unread`}>{unread}</span>}</a>}
+            {user && <a href="#/inbox" aria-current={here('inbox')}>Inbox{unread > 0 && <span className="count" aria-label={`${unread} unread`}>{unread}</span>}</a>}
             {user === null && <a href="#/join" aria-current={here('join')} className="wide-only">List your company</a>}
-            {user ? <a href="#/account" aria-current={here('account')} className="nav-me">{user.role === 'team' ? 'Team' : user.name.split(' ')[0]}</a>
-              : <a href="#/signin" aria-current={here('signin')}>Sign in</a>}
+            {user ? <a href="#/account" aria-current={here('account')} className="is-me">{user.role === 'team' ? 'Team' : user.name.split(' ')[0]}</a>
+              : <a href="#/signin" aria-current={here('signin')} className="is-me">Sign in</a>}
           </nav>
-        </div>
-      </header>
-      <main className={onChat ? 'main-chat' : 'main-page'}>
+        </div></div>
         {onChat && <Chat initial={params.get('q') || search.get('q') || ''} role={search.get('role') === 'maker' ? 'maker' : 'brand'} />}
         {page === 'm' && <Profile kind="maker" id={id} />}
         {page === 'b' && <Profile kind="brand" id={id} />}
@@ -85,13 +99,15 @@ export default function App() {
         {page === 'inbox' && <Inbox />}
         {page === 'metrics' && <Metrics />}
         {page === 'whatsapp' && <WhatsApp params={params} />}
-      </main>
-      {!onChat && <footer className="footer">
-        <div className="wrap">
-          <p>Meridian Loop grew out of <a href="https://srishtipal86.wixsite.com/sustainableindia" rel="noopener">Sustainable India</a> (2019). Built in Hong Kong for the HKSTP Ideation Programme 2026.</p>
-          <p className="footer-links"><a href="#/metrics">Pilot metrics</a> <a href="#/whatsapp">WhatsApp channel</a> Demo data: every company here is fictional.{meta?.demo && <> <button type="button" className="link-btn" onClick={reset}>Reset demo</button></>}</p>
-        </div>
-      </footer>}
+      </div></main>
+      <Footer credits={<>
+        <nav className="market-foot" aria-label="Demo tools">
+          <a href="#/metrics">Pilot metrics</a><a href="#/whatsapp">WhatsApp channel</a>
+          {meta?.demo && <button type="button" onClick={reset}>Reset demo</button>}
+        </nav>
+        <details className="credits"><summary>Stand-in photographs via Wikimedia Commons</summary>
+          <p>Photographs by {photoCredits.map((p, i) => <span key={p.page}>{i > 0 && ', '}<a href={p.page} rel="noreferrer" target="_blank">{p.credit}</a> ({p.license})</span>)}.</p></details>
+      </>} />
       {!online && <div className="offline" role="status">You’re offline. Answers will come back when your connection does.</div>}
       {toast && <div className="toast" role="status">{toast}</div>}
     </Ctx.Provider>
