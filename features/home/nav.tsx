@@ -29,8 +29,9 @@ export function Nav({ at }: { at?: 'shop' | 'site' }) {
     document.documentElement.classList.toggle('menu-open', open);
     if (!open) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus(); } };
-    addEventListener('keydown', esc);
-    return () => { removeEventListener('keydown', esc); document.documentElement.classList.remove('menu-open'); };
+    const away = (e: MouseEvent) => { if (e.target === document.body) setOpen(false); };
+    addEventListener('keydown', esc); addEventListener('click', away);
+    return () => { removeEventListener('keydown', esc); removeEventListener('click', away); document.documentElement.classList.remove('menu-open'); };
   }, [open]);
 
   return (

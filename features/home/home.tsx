@@ -2,22 +2,31 @@ import { initialState } from '../../server/database/state.js';
 import { figures } from '../site/figures';
 import { Footer } from '../site/footer';
 import { Hero } from './hero';
-import { Lines, Pic, Rise, ScrollWords } from './motion';
+import { Lines, Pic, Rise } from './motion';
 import { Nav } from './nav';
-import { Ecosystem, Gallery, Story, Transparency } from './scenes';
+import { Globe } from './globe';
+import { coords } from './places';
+import brandsImg from '../../public/home/rail.webp';
+import makersImg from '../../public/home/stitching.webp';
+import shoppersImg from '../../public/home/shirts.webp';
+import { Gallery, Story, Transparency, Worlds } from './scenes';
+import { Journey } from './journey';
+import { stages as journeyStages } from './journey-scenes';
 
-// Sample records from the same store the directory and the assistant read. The query below is answered from them, not written by hand.
-type Maker = { id: string; name: string; country: string; city: string; moq: number; leadTimeDays: number; makes: string; certifications: { name: string; issuer: string; validUntil: string }[] };
-const today = new Date().toISOString().slice(0, 10);
-const matches = (initialState() as { manufacturers: Maker[] }).manufacturers
-  .flatMap(m => { const gots = m.certifications.find(c => c.name === 'GOTS' && c.validUntil >= today); return gots && m.moq <= 500 ? [{ m, gots }] : []; })
-  .sort((a, b) => a.m.moq - b.m.moq).slice(0, 3);
+type Maker = { id: string; country: string; city: string };
+// The globe: the countries and cities the manufacturer records name. Nothing is added; a city with no entry in places.ts is left off.
+const roster = (initialState() as { manufacturers: Maker[] }).manufacturers;
+const globeCountries = [...new Set(roster.map(x => x.country))]
+  .map(name => { const own = roster.filter(x => x.country === name); return { name, n: own.length, cities: [...new Set(own.map(x => x.city))] }; })
+  .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+const globePlaces = [...roster.reduce((m, x) => m.set(x.city + '|' + x.country, (m.get(x.city + '|' + x.country) ?? 0) + 1), new Map<string, number>())]
+  .flatMap(([key, n]) => { const [city, country] = key.split('|'); const at = coords[city]; return at ? [{ city, country, lat: at[0], lon: at[1], n }] : []; });
 const date = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-const doors = [
-  { name: 'Brands', line: 'Describe what you want made. Meet the manufacturers that can make it, with every requirement checked against their profile.', links: [['Ask the assistant', '/app.html']] as [string, string][], src: '/home/rail.webp', alt: 'A rail of linen and cotton clothes in a bright studio with plants' },
-  { name: 'Manufacturers', line: 'Be found by the brands that need what you make. Your certificates, issuers and expiry dates travel with your profile.', links: [['List your company', '/app.html#/join'], ['Find brands for your factory', '/app.html?role=maker']] as [string, string][], src: '/home/weaving.webp', alt: 'Hands drawing threads through a loom', position: '60% 50%' },
-  { name: 'Shoppers', line: 'Wear clothes you can read about. Every product shows who made it and what was checked. You buy from the brand itself.', links: [['Shop fashion', '/shop'], ['Shop by brand', '/shop/brands']] as [string, string][], src: '/home/linen-folds.webp', alt: 'Soft folds of natural linen cloth', position: '48% 40%' },
+const worlds = [
+  { key: 'brands', label: 'Brands', line: 'Ideas become collections.', cta: 'Explore brands', href: '/shop/brands', img: brandsImg, alt: 'A studio rail of linen and cotton clothes beside a plant', position: '38% 50%' },
+  { key: 'makers', label: 'Makers', line: 'Craft brings them to life.', cta: 'Meet the makers', href: '/app.html#/directory', img: makersImg, alt: 'Hands stitching pale cotton cloth', position: '40% 50%' },
+  { key: 'shoppers', label: 'Shoppers', line: 'Discover what you wear.', cta: 'Explore the collection', href: '/shop/products', img: shoppersImg, alt: 'A woman in a green linen dress holding linen shirts on a rail', position: '28% 40%' },
 ];
 
 const looks = [
@@ -47,11 +56,16 @@ export function Home() {
       <main id="main" tabIndex={-1}>
         <Hero />
 
-        <section className="sec sec--ivory eco-sec" id="brands" data-tone="light" aria-labelledby="eco-h">
+        <section className="sec sec--ivory worlds-sec" id="brands" data-tone="light" aria-labelledby="eco-h">
           <div className="wrap">
-            <h2 id="eco-h" className="sr">One loop between the people who make clothes and the people who wear them</h2>
-            <ScrollWords className="statement" text="Meridian Loop connects the brands that design clothes, the manufacturers that make them and the people who wear them." />
-            <Ecosystem doors={doors} />
+            <header className="worlds__head">
+              <div>
+                <Rise as="p" className="eyebrow">The Meridian Loop ecosystem</Rise>
+                <Lines id="eco-h" className="h1" lines={['A world of', 'better fashion.']} />
+              </div>
+              <Rise delay={250} as="p" className="lede">From the brands that imagine it, to the makers who create it, to the people who wear it.</Rise>
+            </header>
+            <Worlds worlds={worlds} />
           </div>
         </section>
 
@@ -75,44 +89,25 @@ export function Home() {
         </section>
 
         <section className="sec sec--ivory story-sec" id="makers" data-tone="light" aria-labelledby="behind-h">
-          <div className="wrap story__intro">
-            <Lines id="behind-h" className="h1" lines={['Behind the garment,', 'the hands that made it.']} />
-            <Rise delay={200}><p className="lede">{makers} manufacturers in {countries} countries, from knitters and weavers to denim mills and tailors. Each one is a profile you can read.</p></Rise>
+          <div className="wrap world">
+            <div className="world__copy">
+              <Lines id="behind-h" className="h1" lines={['Behind the garment,', 'the hands that made it.']} />
+              <Rise delay={200}><p className="lede">From knitters and weavers to denim mills and tailors, each maker is a profile you can read.</p></Rise>
+              <Rise delay={300} as="p" className="world__figures"><span><strong>{makers}</strong> manufacturers</span><span><strong>{globePlaces.length}</strong> cities</span><span><strong>{countries}</strong> countries</span></Rise>
+              <Rise delay={400} as="p"><a className="link" href="/app.html#/directory">Browse the directory of {makers} manufacturers</a></Rise>
+            </div>
+            <Globe countries={globeCountries} places={globePlaces} />
           </div>
           <Story stages={stages} />
-          <p className="wrap story__end"><a className="link" href="/app.html#/directory">Browse the directory of {makers} manufacturers</a></p>
         </section>
 
         <section className="sec sec--paper tech" id="how" data-tone="light" aria-labelledby="how-h">
-          <div className="wrap tech__grid">
-            <div className="tech__copy">
-              <Lines id="how-h" className="h1" lines={['Ask in plain words.', 'Compare what comes back.']} />
-              <Rise delay={150}><p className="lede">Tell the assistant what you want made. It returns the manufacturers whose profiles fit your run size, certificate and country, and names the lines it used.</p></Rise>
-              <dl className="tech__steps">
-                <Rise><dt>Ask</dt><dd>Fibre, garment, quantity and certificate, as you would say it to a person.</dd></Rise>
-                <Rise delay={80}><dt>Compare</dt><dd>Minimum run, lead time and certificates for each maker, side by side.</dd></Rise>
-                <Rise delay={160}><dt>Decide</dt><dd>Send a quote request to the ones that fit. Their replies arrive in your inbox.</dd></Rise>
-              </dl>
-              <p className="tech__cta"><a className="btn btn--dark" href="/app.html">Ask the assistant</a><a className="link" href="/app.html#/directory">Browse the directory</a></p>
-            </div>
-            <div className="tech__sheet" role="group" aria-label="An example request and the manufacturers that match">
-              <Rise><p className="tech__query">Organic cotton clothing, up to 500 pieces, GOTS certified.</p></Rise>
-              <ul>
-                {matches.map(({ m, gots }, i) => (
-                  <Rise as="li" key={m.id} delay={140 + i * 70} className="match">
-                    <h3>{m.name}</h3>
-                    <p className="match__where">{m.city}, {m.country}</p>
-                    <p className="match__makes">{m.makes}</p>
-                    <dl>
-                      <div><dt>Minimum run</dt><dd>{m.moq} pieces</dd></div>
-                      <div><dt>Lead time</dt><dd>{m.leadTimeDays} days</dd></div>
-                      <div><dt>Certificate</dt><dd>GOTS, {gots.issuer}, to {date(gots.validUntil)}</dd></div>
-                    </dl>
-                  </Rise>
-                ))}
-              </ul>
-            </div>
+          <div className="wrap tech__head">
+            <Lines id="how-h" className="h1" lines={['From the first thread', 'to the finished piece.']} />
+            <Rise delay={150}><p className="lede">One request, followed from a brand’s first sentence to the page a shopper reads. Each stage below is drawn from the same records and rules the product runs on.</p></Rise>
           </div>
+          <Journey stages={journeyStages({ src: '/home/stitching.webp', alt: 'Hands stitching pale cotton cloth' })} />
+          <div className="wrap tech__cta"><a className="btn btn--dark" href="/app.html">Ask the assistant</a><a className="link" href="/app.html#/directory">Browse the directory</a></div>
         </section>
 
         <section className="sec sec--paper evidence" id="evidence" data-tone="light" aria-labelledby="evidence-h">

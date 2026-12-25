@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Cormorant_Garamond } from 'next/font/google';
 import '@fontsource-variable/manrope';
 import './home.css';
+import './journey.css';
 
 // The document for the homepage. The shop and the directories have their own (features/site/root.tsx), which takes this font and home.css from here.
 export const serif = Cormorant_Garamond({ subsets: ['latin'], variable: '--serif', display: 'swap', weight: ['400', '500', '600'] });

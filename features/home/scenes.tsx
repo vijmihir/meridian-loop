@@ -1,34 +1,39 @@
 'use client';
+import Image, { type StaticImageData } from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../../shared/http';
 import { claimLabels } from '../../shared/claims';
 import type { Photo, Product, ShopHome } from '../../shared/product';
 import { Pic, Rise, clamp, useMediaQuery, useReducedMotion, useScroll } from './motion';
 
-type Door = { name: string; line: string; links: [string, string][]; src: string; alt: string; position?: string };
+type World = { key: string; label: string; line: string; cta: string; href: string; img: StaticImageData; alt: string; position: string };
 
-/** The three people the loop connects. The picture beside the list follows hover or focus; on a phone each row carries its own. */
-export function Ecosystem({ doors }: { doors: Door[] }) {
-  const [on, setOn] = useState(0);
+/** Three worlds in one row: the brands that imagine, the makers who create, the people who wear. Local pictures, fixed ratios, mask reveal in turn. */
+export function Worlds({ worlds }: { worlds: World[] }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [failed, setFailed] = useState<string[]>([]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.dataset.in = ''; io.disconnect(); } }, { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <div className="eco">
-      <ul className="eco__list">
-        {doors.map((d, i) => (
-          <li key={d.name} className="eco__row" data-on={i === on || undefined} onPointerEnter={() => setOn(i)} onFocus={() => setOn(i)}>
-            <div className="eco__thumb"><Pic src={d.src} alt={d.alt} position={d.position} from="left" /></div>
-            <h3 className="eco__name">{d.name}</h3>
-            <p className="eco__line">{d.line}</p>
-            <p className="eco__links">{d.links.map(([label, href]) => <a key={href} className="link" href={href}>{label}</a>)}</p>
-          </li>
-        ))}
-      </ul>
-      <div className="eco__side" aria-hidden="true">
-        <div className="eco__stage">
-          {doors.map((d, i) => <img key={d.name} src={d.src} alt="" loading="lazy" decoding="async" data-on={i === on || undefined} style={{ objectPosition: d.position }} />)}
-        </div>
-        <span className="eco__no">0{on + 1}</span>
-      </div>
-    </div>
+    <ul className="worlds" ref={ref}>
+      {worlds.map((w, i) => (
+        <li key={w.key} className="world-panel" style={{ ['--i' as string]: i }}>
+          <div className="world-panel__media">
+            {failed.includes(w.key) ? null : <Image src={w.img} alt={w.alt} fill placeholder="blur" sizes="(max-width: 899px) 88vw, 31vw" style={{ objectPosition: w.position }} onError={() => setFailed(f => [...f, w.key])} />}
+          </div>
+          <div className="world-panel__text">
+            <p className="world-panel__label"><span>0{i + 1}</span>{w.label}</p>
+            <h3 className="world-panel__line">{w.line}</h3>
+            <a className="world-panel__cta" href={w.href}>{w.cta}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-6 6 6-6 6" /></svg></a>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -116,7 +121,9 @@ function useShop() {
 const sized = (p: Photo, w: number) => p.src.includes('images.unsplash.com') ? `${p.src}?auto=format&fit=crop&w=${w}&q=80${p.crop ? '&crop=' + p.crop : ''}` : p.src;
 const srcSet = (p: Photo) => p.src.includes('images.unsplash.com') ? [500, 900, 1400].map(w => sized(p, w) + ' ' + w + 'w').join(', ') : undefined;
 const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const mark = (status: string) => status === 'checked' ? 'Checked' : status === 'checking' ? 'Being checked' : status;
+// Only states the records can hold. A paper a maker merely uploaded or declared reads as not checked.
+const states: Record<string, string> = { checked: 'Checked', checking: 'Being checked', given: 'Not checked', expired: 'Expired', missing: 'Not checked', 'changes-requested': 'Changes requested', rejected: 'Rejected', 'not-found': 'Not found on the register' };
+const mark = (status: string) => states[status] ?? 'Not checked';
 
 type Scheme = { name: string; note: string; n: number };
 
@@ -135,28 +142,31 @@ export function Transparency({ schemes, answers }: { schemes: Scheme[]; answers:
     <div className="proof">
       <div className="proof__main">
         <figure className="proof__photo">
-          {photo ? <Pic className="proof__img" src={sized(photo, 1000)} srcSet={srcSet(photo)} sizes="(max-width: 899px) 90vw, 40vw" alt={photo.alt} from="left" drift={6} />
+          {photo ? <Pic className="proof__img" src={sized(photo, 1000)} srcSet={srcSet(photo)} sizes="(max-width: 899px) 100vw, 40vw" alt={photo.alt} from="left" drift={6} position="50% 28%" />
             : <div className="proof__img proof__wait" aria-hidden="true" />}
-          {product && <figcaption><strong>{product.brandName}</strong> {product.name}{photo?.by ? <span>Photograph by {photo.by} on Unsplash</span> : null}</figcaption>}
+          {product && <figcaption><strong>{product.brandName}</strong> <span className="proof__name">{product.name}</span>{photo?.by ? <span>Photograph by {photo.by} on Unsplash</span> : null}</figcaption>}
         </figure>
         <Rise className="panel" delay={150}>
           {product ? <>
             <header className="panel__head">
               <p className="panel__eyebrow">The evidence for</p>
               <h3 className="panel__name">{product.name}</h3>
+              <p className="panel__desc">{product.description}</p>
             </header>
             <dl className="panel__facts">
               <div><dt>Material</dt><dd>{product.material}</dd></div>
               {product.fibre && <div><dt>Fibre</dt><dd>{product.fibre}</dd></div>}
-              {product.evidence[0] && <div><dt>Made at</dt><dd>{product.evidence[0].factoryName}, {product.evidence[0].siteName}</dd></div>}
+              {product.evidence[0] && <div className="wide"><dt>Manufacturer</dt><dd>{product.evidence[0].factoryName}</dd></div>}
+              {product.evidence[0] && <div className="wide"><dt>Production location</dt><dd>{[product.evidence[0].siteName, product.claims.find(c => c.id === 'made' && c.status === 'checked')?.text.replace('Made in ', '')].filter(Boolean).join(', ')}</dd></div>}
             </dl>
+            <h4 className="panel__h">Evidence behind this piece</h4>
             <ul className="panel__papers">
               {product.evidence.map((e, i) => (
                 <Rise as="li" key={e.name + i} delay={300 + i * 90} className="paper" >
                   <span className="paper__name">{e.name}</span>
                   <span className="paper__scope">{e.scope}</span>
                   <span className="paper__status" data-status={e.status}>{mark(e.status)}</span>
-                  <span className="paper__dates">{e.checkedOn ? 'Checked ' + day(e.checkedOn) : 'Not checked yet'}{e.validUntil ? ' · valid to ' + day(e.validUntil) : ''}</span>
+                  <span className="paper__dates"><span>{e.checkedOn ? 'Checked ' + day(e.checkedOn) : 'Not checked yet'}</span>{e.validUntil ? <span>{e.status === 'expired' ? 'Expired ' : 'Valid to '}{day(e.validUntil)}</span> : null}</span>
                 </Rise>
               ))}
             </ul>

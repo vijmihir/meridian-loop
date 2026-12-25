@@ -2,7 +2,7 @@
   "name": "meridian-loop",
   "version": "1.0.0",
   "private": true,
-  "description": "Meridian Loop — AI-powered sustainable sourcing & commerce platform (demo)",
+  "description": "Meridian Loop \u2014 AI-powered sustainable sourcing & commerce platform (demo)",
   "type": "module",
   "scripts": {
     "dev": "next dev",
@@ -21,12 +21,15 @@
     "@anthropic-ai/sdk": "^1.5.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",
+    "d3-geo": "^3.1.2",
     "express": "^5.1.0",
     "next": "^16.5.3",
     "pg": "^8.16.3",
     "proper-lockfile": "^4.1.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -34,14 +37,11 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "d3-geo": "^3.1.1",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
-    "topojson-client": "^3.1.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.77.0",
-    "world-atlas": "^2.0.2"
+    "typescript-eslint": "^8.77.0"
   },
   "engines": {
     "node": ">=22"
