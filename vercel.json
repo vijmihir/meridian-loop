@@ -1,6 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "git": { "deploymentEnabled": { "dev": false } },
-  "functions": { "pages/api/[...path].ts": { "maxDuration": 60 } }
+  "git": {
+    "deploymentEnabled": {
+      "dev": false
+    }
+  },
+  "functions": {
+    "pages/api/[...path].ts": {
+      "maxDuration": 60
+    }
+  },
+  "regions": [
+    "sin1"
+  ]
 }

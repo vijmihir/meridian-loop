@@ -20,3 +20,5 @@ data/state.json.*
 # Downloaded reference catalog for the project-level Taste skill.
 .claude/skills/design-taste-frontend/assets/
 .neon
+
+.vercel
