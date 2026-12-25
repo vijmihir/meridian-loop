@@ -29,7 +29,7 @@ export function BulkForm({ p, size, close }: { p: Product; size: string; close: 
     <label className="field">Work email<input name="email" type="email" required maxLength={120} autoComplete="email" aria-invalid={invalid('email')} /></label>
     <label className="field">How many pieces? 20 or more{size && ', size ' + size}<input name="quantity" type="number" inputMode="numeric" required min={20} max={100000} step={1} defaultValue={100} aria-invalid={invalid('quantity')} /></label>
     <label className="field">Anything else? (optional)<textarea name="note" maxLength={400} rows={3} /></label>
-    <div className="btn-row"><button type="submit" className="btn btn--primary" disabled={busy}>{busy ? 'Sending' : 'Send request'}</button><button type="button" className="shop-text" onClick={close}>Cancel</button></div>
+    <div className="shop-cta"><button type="submit" className="btn btn--dark" disabled={busy}>{busy ? 'Sending' : 'Send request'}</button><button type="button" className="shop-text" onClick={close}>Cancel</button></div>
     {error && <p className="shop-error" role="alert">{error}</p>}
     <p className="shop-fine">Demo: use made-up details. They are saved to the shared demo database.</p></form>;
 }

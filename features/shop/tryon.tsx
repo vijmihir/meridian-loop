@@ -59,13 +59,13 @@ export function TryOn({fit,name,size,onSize,back}:{fit:Garment;name:string;size:
   const near=!!best&&Math.abs(clothingFit(fit.sizes.find(s=>s.size===best)!,body).ease-fit.cut)<=6;
   const describe=(s:GarmentSize,v:typeof verdict)=>v.ease<0?<><strong>{s.size} is too small.</strong> The chest is {-v.ease} cm tighter than the body.</>:<><strong>{s.size} is {v.label.toLowerCase()}.</strong> {v.ease} cm of room around the chest. The hem sits {v.hemAt}.</>;
   function choose(next:string){setSizing(next);setId(bodies.filter(x=>x.sizing===next)[1].id);}
-  return <section className="panel shop-fit" aria-label="Try it on">
+  return <section className="shop-fit" aria-label="Try it on">
     <div className="shop-fit__stage"><svg viewBox="-44 -4 88 122" role="img" aria-label={name+' in size '+now.size+' drawn to scale on a body '+body.height+' cm tall. '+verdict.label+' fit.'}>
       <g className="fit-body"><path d={b.legs[0]}/><path d={b.legs[1]}/><path d={b.arms[0]}/><path d={b.arms[1]}/><path d={b.torso}/><ellipse cx="0" cy={b.head.cy} rx={b.head.rx} ry={b.head.ry}/></g>
       <g className={'fit-garment is-'+fit.tone}><path d={g.sleeves[0]}/><path d={g.sleeves[1]}/><path d={g.body}/><path className="is-line" d={g.ring} transform="translate(0 1.5)"/></g>
       {c&&['under','over'].map(k=><g key={k} className="fit-compare"><path d={c.sleeves[0]}/><path d={c.sleeves[1]}/><path d={c.body}/></g>)}
     </svg>{back}</div>
-    <div className="ui ui-panel shop-fit__card">
+    <div className="shop-fit__card">
       <fieldset className="shop-segment"><legend>Sizing</legend><div>{['Women','Men'].map(s=><label key={s}><input type="radio" name="sizing" checked={sizing===s} onChange={()=>choose(s)}/><span>{s}</span></label>)}</div></fieldset>
       <fieldset className="shop-bodies"><legend>Closest body</legend><div>{bodies.filter(x=>x.sizing===sizing).map(x=><label key={x.id}><input type="radio" name="body" checked={id===x.id} onChange={()=>setId(x.id)}/><span><strong>{x.height} cm</strong> Chest {x.chest} cm</span></label>)}</div></fieldset>
       <div className="shop-pair"><label className="field">Size shown<select name="fit-size" value={now.size} onChange={e=>onSize(e.target.value)}>{fit.sizes.map(s=><option key={s.size}>{s.size}</option>)}</select></label>

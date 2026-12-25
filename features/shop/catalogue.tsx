@@ -42,11 +42,11 @@ function Listing() {
   const clear = () => swap(() => set({ q: '', type: '', price: '', stock: '', checked: '', features: '' }), '.shop-types input');
 
   return <section className="wrap shop-listing">
-    <header><h1>{title}</h1>{collection && <p className="t-lead">{collection.note}</p>}{(collection || get('q')) && <p><Link className="link" href="/shop/products">See all products</Link></p>}</header>
+    <header><h1>{title}</h1>{collection && <p className="lede">{collection.note}</p>}{(collection || get('q')) && <p className="shop-cta"><Link className="link" href="/shop/products">See all products</Link></p>}</header>
     <div className="shop-tools">
-      <fieldset className="shop-types"><legend className="shop-sr">Type</legend>{['', ...types].map(t => <Chip key={t} type="radio" name="type" checked={get('type') === t} onChange={() => set({ type: t })}>{t || 'All'}</Chip>)}</fieldset>
+      <fieldset className="shop-types"><legend className="sr">Type</legend>{['', ...types].map(t => <Chip key={t} type="radio" name="type" checked={get('type') === t} onChange={() => set({ type: t })}>{t || 'All'}</Chip>)}</fieldset>
       <div className="shop-filters">
-        <label className="shop-select"><span className="shop-sr">Price</span><select value={band[0]} onChange={e => set({ price: e.target.value })}>{bands.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="shop-select"><span className="sr">Price</span><select value={band[0]} onChange={e => set({ price: e.target.value })}>{bands.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <Popover label={'Features' + (chosen.length ? ' (' + chosen.length + ')' : '')}>{features.map(f => <label key={f}><input type="checkbox" checked={chosen.includes(f)} onChange={e => set({ features: (e.target.checked ? [...chosen, f] : chosen.filter(x => x !== f)).join(',') })} />{f}</label>)}</Popover>
         <Chip type="checkbox" checked={!!get('stock')} onChange={() => set({ stock: get('stock') ? '' : '1' })}>In stock</Chip>
         <Chip type="checkbox" checked={!!get('checked')} onChange={() => set({ checked: get('checked') ? '' : '1' })}>Has a checked claim</Chip>
@@ -56,7 +56,7 @@ function Listing() {
         <label className="shop-select"><span>Sort</span><select value={get('sort')} onChange={e => set({ sort: e.target.value })}>{sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label></div>
     </div>
     {shown.length ? <Tiles products={shown} heading="h2" sizes="(max-width:767px) 50vw, (max-width:1279px) 33vw, 25vw" />
-      : <div className="shop-note"><h2>Nothing matches</h2><p>Try fewer filters or a shorter search.</p><button type="button" className="btn btn--primary" onClick={clear}>Clear search and filters</button></div>}
+      : <div className="shop-note"><h2>Nothing matches</h2><p>Try fewer filters or a shorter search.</p><button type="button" className="btn btn--dark" onClick={clear}>Clear search and filters</button></div>}
     <p className="shop-fine">Brands cannot pay for a better place in the shop.</p>
   </section>;
 }

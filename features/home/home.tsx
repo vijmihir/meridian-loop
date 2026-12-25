@@ -1,5 +1,6 @@
 import { initialState } from '../../server/database/state.js';
 import { figures } from '../site/figures';
+import { Footer } from '../site/footer';
 import { Hero } from './hero';
 import { Lines, Pic, Rise, ScrollWords } from './motion';
 import { Nav } from './nav';
@@ -37,13 +38,6 @@ const answers = [
   ['How are matches ranked?', 'By the profile lines that satisfy your request, and each answer names the lines it used. Payment never affects ranking.'],
   ['Where do I buy?', 'On each brand’s own website. The shop here shows who made a product and what was checked about it.'],
 ] as const;
-
-const footer: [string, [string, string][]][] = [
-  ['Tools', [['Assistant', '/app.html#/'], ['Directory', '/app.html#/directory'], ['List your company', '/app.html#/join']]],
-  ['Shop', [['All products', '/shop/products'], ['Shop by brand', '/shop/brands']]],
-  ['This page', [['Brands', '#brands'], ['Makers', '#makers'], ['Technology', '#how'], ['Transparency', '#evidence'], ['Questions', '#faq']]],
-  ['About', [['Sustainable India', 'https://srishtipal86.wixsite.com/sustainableindia'], ['Email us', 'mailto:hello@meridianloop.example']]],
-];
 
 export function Home() {
   const { makers, countries } = figures;
@@ -143,19 +137,7 @@ export function Home() {
         </section>
       </main>
 
-      <footer className="foot" data-tone="dark" id="contact">
-        <div className="wrap foot__grid">
-          <div className="foot__brand">
-            <a className="nav__logo" href="#top">Meridian Loop</a>
-            <p>Matches sustainable clothing brands with manufacturers across Asia, and shows shoppers what was checked. Built in Hong Kong for the HKSTP Ideation Programme 2026.</p>
-          </div>
-          {footer.map(([name, links]) => <div key={name} className="foot__col"><h3>{name}</h3><ul>{links.map(([label, href]) => <li key={label}><a href={href} rel={href.startsWith('http') ? 'noopener' : undefined}>{label}</a></li>)}</ul></div>)}
-        </div>
-        <div className="wrap foot__legal">
-          <span>&copy; 2026 Meridian Loop. All rights reserved.</span>
-          <details className="credits"><summary>Credits</summary><p>Fashion film and photographs supplied by the Meridian Loop team.</p></details>
-        </div>
-      </footer>
+      <Footer home credits={<details className="credits"><summary>Credits</summary><p>Fashion film and photographs supplied by the Meridian Loop team.</p></details>} />
     </>
   );
 }

@@ -22,7 +22,7 @@ function Detail({ p }: { p: Product }) {
   const { value: all } = useResource<Product[]>('/products');
   const near = (o: Product) => Number(o.brandId === p.brandId) + 2 * Number(o.category === p.category);
   const related = all?.filter(o => o.slug !== p.slug).sort((a, b) => near(b) - near(a)).slice(0, 4) || [];
-  const back = <button type="button" className="shop-switch" onClick={() => swap(() => setView(0), '#media .shop-switch')}>Back to photos</button>;
+  const back = <button type="button" className="btn btn--light shop-switch" onClick={() => swap(() => setView(0), '#media .shop-switch')}>Back to photos</button>;
   const details = <dl className="shop-spec">{[['Material', p.shopper.material], ['Care', p.care], ['Features', p.features.join(', ')], ['Shipping', p.shipping], ['Returns', p.returns]].map(([name, text]) => text && <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>;
   function tryOn() { swap(() => setView('fit'), '#media .shop-switch'); document.getElementById('media')?.scrollIntoView({ block: 'nearest' }); }
   return <article>
@@ -30,8 +30,8 @@ function Detail({ p }: { p: Product }) {
     <div className="wrap shop-product">
       <div id="media">
         {view === 'fit' && p.fit ? p.fit.type === 'clothing' ? <TryOn fit={p.fit} name={p.name} size={size} onSize={setSize} back={back} /> : <MattressCheck fit={p.fit} size={size} onSize={setSize} back={back} />
-          : <figure><div className="frame frame--photo frame--square"><Photo className="frame__img" photo={photos[view as number] || photos[0]} fallback={p.image} ratio={1} sizes="(max-width:1023px) 100vw, 55vw" eager />
-              {p.fit && <button type="button" className="shop-switch" onClick={tryOn}>{fitName}</button>}</div>
+          : <figure><div className="shop-photo is-square"><Photo photo={photos[view as number] || photos[0]} fallback={p.image} ratio={1} sizes="(max-width:1023px) 100vw, 55vw" eager />
+              {p.fit && <button type="button" className="btn btn--light shop-switch" onClick={tryOn}>{fitName}</button>}</div>
             <figcaption>Stand-in photograph of a similar item.</figcaption></figure>}
         {photos.length > 1 && <div className="shop-thumbs" role="group" aria-label="Photographs">{photos.map((photo, i) => <button type="button" key={photo.src} aria-pressed={view === i} aria-label={'Photograph ' + (i + 1)} onClick={() => setView(i)}><Photo photo={{ ...photo, alt: '' }} fallback={p.image} ratio={1} sizes="72px" /></button>)}</div>}
       </div>
@@ -47,13 +47,13 @@ function Detail({ p }: { p: Product }) {
     <section className={'wrap ' + (p.fit ? 'shop-pairs' : 'shop-split is-facts')} aria-labelledby="details-h"><div><h2 id="details-h">Details</h2>{p.fit && details}</div>
       {p.fit ? <div><h2>Measurements</h2><Measurements fit={p.fit} /></div> : details}</section>
 
-    <section className="shop-band ground-surface" id="papers" aria-labelledby="papers-h"><div className="wrap shop-split is-facts">
+    <section className="shop-band" id="papers" aria-labelledby="papers-h"><div className="wrap shop-split is-facts">
       <div><h2 id="papers-h">The papers</h2><p>Each paper covers one activity at one site. The papers and checks in this demo are fictional.</p></div>
-      {p.evidence.length ? <ul className="shop-papers">{p.evidence.map(e => <li className="evidence-entry" key={e.siteId + e.name}>
-          <div><h3>{e.name}</h3><p>{e.factoryName}, {e.siteName}</p><p>Covers {e.scope.charAt(0).toLowerCase() + e.scope.slice(1)}</p></div>
-          <div><span className={'shop-status is-' + (e.status === 'checked' || e.status === 'checking' ? e.status : 'missing')}>{evidenceLabels[e.status as keyof typeof evidenceLabels] || 'Missing'}</span>
-            <p>{e.checkedOn ? 'On ' + day(e.checkedOn) : 'No check date yet'}</p>{e.validUntil && <p>Valid until {day(e.validUntil)}</p>}</div></li>)}</ul>
-        : <p className="t-lead">{p.brandName} has not linked any papers to this product. Treat what it says as its own word.</p>}</div></section>
+      {p.evidence.length ? <ul className="shop-papers">{p.evidence.map(e => <li className="paper evidence-entry" key={e.siteId + e.name}>
+          <h3 className="paper__name">{e.name}</h3><span className="paper__status" data-status={e.status}>{evidenceLabels[e.status as keyof typeof evidenceLabels] || 'Missing'}</span>
+          <p className="paper__scope">{e.factoryName}, {e.siteName}. Covers {e.scope.charAt(0).toLowerCase() + e.scope.slice(1)}.</p>
+          <p className="paper__dates">{e.checkedOn ? 'Checked ' + day(e.checkedOn) : 'No check date yet'}{e.validUntil && ' · valid to ' + day(e.validUntil)}</p></li>)}</ul>
+        : <p className="lede">{p.brandName} has not linked any papers to this product. Treat what it says as its own word.</p>}</div></section>
     {related.length > 0 && <section className="wrap" aria-labelledby="more-h"><h2 id="more-h">You may also like</h2><Tiles products={related} /></section>}
   </article>;
 }
@@ -72,10 +72,10 @@ function Buy({ p, size, setSize, help }: { p: Product; size: string; setSize: (s
   return <div className="shop-order">
     <div className="shop-sizes"><fieldset><legend>Size</legend><div>{p.sizes.map(s => <label className="shop-chip" key={s}><input type="radio" name="size" value={s} checked={size === s} onChange={() => { setSize(s); setMessage(''); }} /><span>{s}</span></label>)}</div></fieldset>{help}</div>
     <fieldset className="shop-segment"><legend>Who is this for?</legend><div>{[['Me', false], ['My business', true]].map(([label, value]) => <label key={String(label)}><input type="radio" name="buyer" checked={business === value} onChange={() => pick(value as boolean)} /><span>{label}</span></label>)}</div></fieldset>
-    {!business ? <><button type="button" className="btn btn--primary" disabled={busy || !p.stock} onClick={buy}>{!p.stock ? 'Sold out' : busy ? 'Opening' : 'Buy on brand’s site'}</button>
+    {!business ? <><button type="button" className="btn btn--dark" disabled={busy || !p.stock} onClick={buy}>{!p.stock ? 'Sold out' : busy ? 'Opening' : 'Buy on brand’s site'}</button>
         <p className="shop-fine">{!p.stock ? 'The brand has none left. A business can still ask about a larger order.' : p.merchantUrl ? 'You pay ' + p.brandName + ' on its own site. It delivers and handles returns.' : 'Demo: opens a stand-in for the brand’s site. No order or payment is taken.'}</p></>
       : asking ? <BulkForm p={p} size={size} close={() => swap(() => setAsking(false), '.shop-order > .btn')} />
-      : <><button type="button" className="btn btn--primary" onClick={() => setAsking(true)}>Ask bulk price</button><p className="shop-fine">Your request goes to {p.brandName}, never to the factory.</p></>}
+      : <><button type="button" className="btn btn--dark" onClick={() => setAsking(true)}>Ask bulk price</button><p className="shop-fine">Your request goes to {p.brandName}, never to the factory.</p></>}
     {message && <p className="shop-error" role="alert">{message}</p>}
   </div>;
 }

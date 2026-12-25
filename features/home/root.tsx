@@ -4,8 +4,8 @@ import { Cormorant_Garamond } from 'next/font/google';
 import '@fontsource-variable/manrope';
 import './home.css';
 
-// The document for the homepage alone. The directories and the shop keep theirs (features/site/root.tsx), so neither side's styles reach the other.
-const serif = Cormorant_Garamond({ subsets: ['latin'], variable: '--serif', display: 'swap', weight: ['400', '500', '600'] });
+// The document for the homepage. The shop and the directories have their own (features/site/root.tsx), which takes this font and home.css from here.
+export const serif = Cormorant_Garamond({ subsets: ['latin'], variable: '--serif', display: 'swap', weight: ['400', '500', '600'] });
 
 // Runs before first paint. "intro" hides the film until the opening sequence is ready; it is only added when motion is allowed,
 // and removed again after 5 seconds if the sequence never started, so the page cannot stay blank.

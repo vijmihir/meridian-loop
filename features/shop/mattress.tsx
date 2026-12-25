@@ -17,9 +17,9 @@ export function MattressCheck({fit,size,onSize,back}:{fit:Bedding;size:string;on
   const nearest=fit.sizes.reduce((a,b)=>Math.abs(b.width-m.width)<Math.abs(a.width-m.width)?b:a);
   const best=suggestBedding(fit,m),current=fit.sizes.find(s=>s.size===(size||best))||nearest,result=beddingFit(fit.type,current,m);
   const preset=mattresses.find(x=>x.width===m.width&&x.length===m.length&&x.depth===m.depth)?.name||'';
-  return <section className="panel shop-fit is-bed" aria-label="Check your mattress">
+  return <section className="shop-fit is-bed" aria-label="Check your mattress">
     <div className="shop-fit__stage"><Section type={fit.type} s={current} m={m} fits={result.status==='fits'}/>{back}</div>
-    <div className="ui ui-panel shop-fit__card">
+    <div className="shop-fit__card">
       <div className="shop-pair"><label className="field">Your bed<select value={preset} onChange={e=>{const x=mattresses.find(y=>y.name===e.target.value);if(x)setText(t=>({...t,width:String(x.width),length:String(x.length),depth:String(x.depth)}));}}><option value="" disabled>My own measurements</option>{mattresses.map(x=><option key={x.name} value={x.name}>{x.name}, {x.width} × {x.length} cm</option>)}</select></label>
         <label className="field">Size to check<select name="fit-size" value={current.size} onChange={e=>onSize(e.target.value)}>{fit.sizes.map(s=><option key={s.size}>{s.size}</option>)}</select></label></div>
       <fieldset className="shop-mattress"><legend>Your mattress, in cm</legend><div>{fields.map(([k,label,max])=><label className="field" key={k}>{label}<input type="number" inputMode="decimal" min={k==='topper'?0:1} max={max} value={text[k]} onChange={e=>setText({...text,[k]:e.target.value})}/></label>)}</div></fieldset>

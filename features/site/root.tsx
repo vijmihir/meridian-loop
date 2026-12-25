@@ -1,30 +1,16 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import '@fontsource-variable/manrope';
-import '@fontsource-variable/jetbrains-mono';
-import './site.css';
-import { Kit } from './kit';
-import { kitStyles } from './parts';
+import { serif } from '../home/root';
 
-// The document for the landing page, the public directories and the shop. It loads the kit from public/kit, which is
-// never edited; colours and type sit in site.css. The portals keep their own document (components/portal-root.tsx).
-const sheets = ['system', 'ui/cards', 'motion/motion', 'layout/layout', 'ui/base'];
-// Runs before the first paint, so the hero's entrance never flashes and shows up even if a script fails.
-const enter = "const c=document.documentElement.classList;c.add('m-enter','mo-js');setTimeout(()=>c.add('m-enter-done'),700);setTimeout(()=>c.add('mo-safe'),2500)";
-
+// The document for the shop and the public directories. Colours, type, buttons, header and footer are the homepage's own
+// (home.css and nav.tsx in features/home), so the two cannot drift apart. What only these pages need is in features/shop/shop.css.
 export const siteMetadata: Metadata = {
   title: { default: 'Meridian Loop', template: '%s · Meridian Loop' },
   description: 'Ask in plain words and get the Asian clothing manufacturers that fit your run size, certificate and country, each requirement checked.',
 };
-export const siteViewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffffff' };
+export const siteViewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#f3eee7' };
 
+// Anchors glide, as on the homepage. The attribute tells Next to jump straight to the top when the page changes.
 export function SiteRoot({ children }: { children: ReactNode }) {
-  return <html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="arrow" data-motion="" suppressHydrationWarning>
-    <head>
-      <meta name="site-kind" content="software" />
-      {kitStyles(sheets)}
-      <script dangerouslySetInnerHTML={{ __html: enter }} />
-    </head>
-    <body>{children}<Kit /></body>
-  </html>;
+  return <html lang="en" className={serif.variable} data-scroll-behavior="smooth"><body>{children}</body></html>;
 }
